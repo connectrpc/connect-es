@@ -72,6 +72,41 @@ describe("createConnectWebSocketTransport()", () => {
     assert.strictEqual(fake.WebSocket.mock.callCount(), 0);
   });
 
+  it("should not open a connection for a reserved header", async (t) => {
+    const fake = installFakeWebSocket(t, ["M[]", "B{}", "S{}"]);
+    await assert.rejects(
+      createConnectWebSocketTransport({
+        baseUrl: "https://example.com",
+      }).unary(
+        ConformanceService.method.unary,
+        undefined,
+        undefined,
+        { "Connect-Timeout-Ms": "1" },
+        {},
+      ),
+      (e) => e instanceof ConnectError && e.code === Code.Internal,
+    );
+    assert.strictEqual(fake.WebSocket.mock.callCount(), 0);
+  });
+
+  it("should send forwarded, x-forwarded-for, and x-real-ip as metadata", async (t) => {
+    const fake = installFakeWebSocket(t, ["M[]", "B{}", "S{}"]);
+    await createConnectWebSocketTransport({
+      baseUrl: "https://example.com",
+    }).unary(
+      ConformanceService.method.unary,
+      undefined,
+      undefined,
+      { Forwarded: "for=a", "X-Forwarded-For": "a", "X-Real-Ip": "a" },
+      {},
+    );
+
+    assert.strictEqual(
+      fake.send.mock.calls[0].arguments[0],
+      'M[["forwarded","for=a"],["x-forwarded-for","a"],["x-real-ip","a"]]',
+    );
+  });
+
   it("should close with 3102 and a reason cut to 123 bytes when the request stream fails", async (t) => {
     const fitting = `a${"\u00e9".repeat(61)}`;
     const fake = installFakeWebSocket(t, ["M[]"]);
