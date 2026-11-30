@@ -115,6 +115,9 @@ export interface ConnectWebSocketTransportOptions {
  * Create a Transport for the Connect-over-WebSocket protocol, which makes
  * all four RPC types available to web browsers. It uses the WebSocket API
  * and opens one connection per call.
+ *
+ * To send a request header over WebSockets, add the name to the server's
+ * allow list first.
  */
 export function createConnectWebSocketTransport(
   options: ConnectWebSocketTransportOptions,

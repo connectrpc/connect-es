@@ -115,7 +115,7 @@ const reservedKeyRegExp = /* @__PURE__ */ new RegExp(
     "access-control-request-method|connection|content-length|cookie|" +
     "cookie2|date|dnt|expect|host|keep-alive|origin|referer|set-cookie|te|" +
     "trailer|transfer-encoding|upgrade|via|x-http-method|" +
-    "x-http-method-override|x-method-override|proxy-.*|sec-.*|forwarded|" +
-    "x-forwarded-.*|x-real-ip|connect-.*|content-type|content-encoding" +
+    "x-http-method-override|x-method-override|proxy-.*|sec-.*|connect-.*|" +
+    "content-type|content-encoding" +
     ")$",
 );
