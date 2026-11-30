@@ -30,7 +30,7 @@ export function codeToString(value: Code): string {
   );
 }
 
-let stringToCode: Record<string, Code> | undefined;
+let stringToCode: Map<string, Code> | undefined;
 
 /**
  * codeFromString parses the string representation of a Code in snake_case.
@@ -42,14 +42,13 @@ let stringToCode: Record<string, Code> | undefined;
  */
 export function codeFromString(value: string): Code | undefined {
   if (!stringToCode) {
-    // Without a prototype, names such as "constructor" are not found.
-    stringToCode = Object.create(null) as Record<string, Code>;
+    stringToCode = new Map();
     for (const value of Object.values(Code)) {
       if (typeof value == "string") {
         continue;
       }
-      stringToCode[codeToString(value)] = value;
+      stringToCode.set(codeToString(value), value);
     }
   }
-  return stringToCode[value];
+  return stringToCode.get(value);
 }
