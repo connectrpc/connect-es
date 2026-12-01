@@ -111,15 +111,10 @@ async function main() {
  * Reports whether the error was caused by a connection reset.
  */
 function isConnectionReset(error: unknown): boolean {
-  if (!(error instanceof ConnectError)) {
-    return false;
-  }
-
-  const cause: unknown = error.cause;
   return (
-    typeof cause === "object" &&
-    cause !== null &&
-    "code" in cause &&
-    cause.code === "ECONNRESET"
+    error instanceof ConnectError &&
+    error.cause instanceof Error &&
+    "code" in error.cause &&
+    error.cause.code === "ECONNRESET"
   );
 }
