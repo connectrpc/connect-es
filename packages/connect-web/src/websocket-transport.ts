@@ -59,9 +59,9 @@ import { createAsyncQueue } from "./async-queue.js";
 /**
  * Options used to configure the Connect-over-WebSocket transport.
  *
- * See createConnectWebSocketTransport().
+ * See createWebSocketTransport().
  */
-export interface ConnectWebSocketTransportOptions {
+export interface WebSocketTransportOptions {
   /**
    * Base URI for all WebSocket connections.
    *
@@ -119,8 +119,8 @@ export interface ConnectWebSocketTransportOptions {
  * To send a request header over WebSockets, add the name to the server's
  * allow list first.
  */
-export function createConnectWebSocketTransport(
-  options: ConnectWebSocketTransportOptions,
+export function createWebSocketTransport(
+  options: WebSocketTransportOptions,
 ): Transport {
   return {
     async unary<I extends DescMessage, O extends DescMessage>(
@@ -256,7 +256,7 @@ function createUrl(
  * Runs one call on a new connection, and returns once the header is read.
  */
 async function call<I extends DescMessage, O extends DescMessage>(
-  options: ConnectWebSocketTransportOptions,
+  options: WebSocketTransportOptions,
   method: DescMethodUnary<I, O> | DescMethodStreaming<I, O>,
   req: {
     url: string;
@@ -327,7 +327,7 @@ async function call<I extends DescMessage, O extends DescMessage>(
     void closed.then(() =>
       reject(
         new ConnectError(
-          "connection failed before it opened, and the reason is not available to the client",
+          "WebSocket connection failed: check that the server supports Connect over WebSocket and allows this origin",
           Code.Unavailable,
         ),
       ),

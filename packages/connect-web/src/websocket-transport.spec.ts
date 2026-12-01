@@ -17,7 +17,7 @@ import type { TestContext } from "node:test";
 import * as assert from "node:assert";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { ConformanceService } from "@connectrpc/connect-conformance";
-import { createConnectWebSocketTransport } from "./connect-websocket-transport.js";
+import { createWebSocketTransport } from "./websocket-transport.js";
 
 function installFakeWebSocket(t: TestContext, messages: string[] = []) {
   class FakeWebSocket extends EventTarget {
@@ -54,11 +54,11 @@ function installFakeWebSocket(t: TestContext, messages: string[] = []) {
   return mocks;
 }
 
-describe("createConnectWebSocketTransport()", () => {
+describe("createWebSocketTransport()", () => {
   it("should not open a connection for a base URL with another scheme", async (t) => {
     const fake = installFakeWebSocket(t);
     await assert.rejects(
-      createConnectWebSocketTransport({
+      createWebSocketTransport({
         baseUrl: "ftp://example.com",
       }).unary(
         ConformanceService.method.unary,
@@ -75,7 +75,7 @@ describe("createConnectWebSocketTransport()", () => {
   it("should not open a connection for a reserved header", async (t) => {
     const fake = installFakeWebSocket(t, ["M[]", "B{}", "S{}"]);
     await assert.rejects(
-      createConnectWebSocketTransport({
+      createWebSocketTransport({
         baseUrl: "https://example.com",
       }).unary(
         ConformanceService.method.unary,
@@ -91,7 +91,7 @@ describe("createConnectWebSocketTransport()", () => {
 
   it("should send forwarded, x-forwarded-for, and x-real-ip as metadata", async (t) => {
     const fake = installFakeWebSocket(t, ["M[]", "B{}", "S{}"]);
-    await createConnectWebSocketTransport({
+    await createWebSocketTransport({
       baseUrl: "https://example.com",
     }).unary(
       ConformanceService.method.unary,
@@ -110,7 +110,7 @@ describe("createConnectWebSocketTransport()", () => {
   it("should close with 3102 and a reason cut to 123 bytes when the request stream fails", async (t) => {
     const fitting = `a${"\u00e9".repeat(61)}`;
     const fake = installFakeWebSocket(t, ["M[]"]);
-    const response = await createConnectWebSocketTransport({
+    const response = await createWebSocketTransport({
       baseUrl: "https://example.com",
     }).stream(
       ConformanceService.method.bidiStream,
@@ -158,7 +158,7 @@ describe("createConnectWebSocketTransport()", () => {
   for (const { baseUrl, timeoutMs, url } of webSocketUrls) {
     it(`should open ${url} for the base URL ${baseUrl}`, async (t) => {
       const fake = installFakeWebSocket(t, ["M[]", "B{}", "S{}"]);
-      await createConnectWebSocketTransport({
+      await createWebSocketTransport({
         baseUrl,
       }).unary(
         ConformanceService.method.unary,
