@@ -13,8 +13,10 @@
 // limitations under the License.
 
 export { createConnectTransport } from "./connect-transport.js";
-export { createConnectWebSocketTransport } from "./connect-websocket-transport.js";
 export { createGrpcWebTransport } from "./grpc-web-transport.js";
+export { createTransport } from "./transport.js";
+export { createWebSocketTransport } from "./websocket-transport.js";
 export type { ConnectTransportOptions } from "./connect-transport.js";
-export type { ConnectWebSocketTransportOptions } from "./connect-websocket-transport.js";
 export type { GrpcWebTransportOptions } from "./grpc-web-transport.js";
+export type { TransportOptions } from "./transport.js";
+export type { WebSocketTransportOptions } from "./websocket-transport.js";
