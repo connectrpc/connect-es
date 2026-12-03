@@ -49,7 +49,6 @@ import {
   validateResponse,
   validateTrailer,
 } from "@connectrpc/connect/protocol-grpc-web";
-import { assertFetchApi } from "./assert-fetch-api.js";
 
 /**
  * Options used to configure the gRPC-web transport.
@@ -375,4 +374,17 @@ export function createGrpcWebTransport(
       });
     },
   };
+}
+
+/**
+ * Asserts that the fetch API is available.
+ */
+function assertFetchApi(): void {
+  try {
+    new Headers();
+  } catch (_) {
+    throw new Error(
+      "connect-web requires the fetch API. Are you running on an old version of Node.js?",
+    );
+  }
 }

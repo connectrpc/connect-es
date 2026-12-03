@@ -13,29 +13,21 @@
 // limitations under the License.
 
 import type {
-  BinaryReadOptions,
-  BinaryWriteOptions,
   DescMessage,
   DescMethodStreaming,
-  DescMethodUnary,
-  JsonReadOptions,
-  JsonWriteOptions,
   MessageInitShape,
   MessageShape,
 } from "@bufbuild/protobuf";
 import type {
   ContextValues,
-  Interceptor,
+  StreamRequest,
   StreamResponse,
-  Transport,
-  UnaryResponse,
 } from "@connectrpc/connect";
 import { Code, ConnectError, createContextValues } from "@connectrpc/connect";
 import {
   createMethodUrl,
   getAbortSignalReason,
   runStreamingCall,
-  runUnaryCall,
 } from "@connectrpc/connect/protocol";
 import {
   closeCodeConnectClientError,
@@ -55,178 +47,64 @@ import type {
   MessageSerializationOptions,
 } from "@connectrpc/connect/protocol-connect-websocket";
 import { createAsyncQueue } from "./async-queue.js";
+import type { ConnectTransportOptions } from "./connect-transport.js";
 
 /**
- * Options used to configure the Connect-over-WebSocket transport.
- *
- * See createWebSocketTransport().
+ * Runs a streaming call over WebSocket, on a new connection.
  */
-export interface WebSocketTransportOptions {
-  /**
-   * Base URI for all WebSocket connections.
-   *
-   * Connections will be made to <baseUrl>/<package>.<service>/method
-   *
-   * Example: `baseUrl: "https://example.com/my-api"`
-   *
-   * This will open a WebSocket connection to
-   * `wss://example.com/my-api/my_package.MyService/Foo`.
-   *
-   * The scheme may be http, https, ws, or wss, where http and https are
-   * mapped to ws and wss.
-   *
-   * If your API is served from the same domain as your site, use
-   * `baseUrl: window.location.origin` or simply "/".
-   */
-  baseUrl: string;
-
-  /**
-   * Uses the Protobuf binary format instead of JSON.
-   * Disabled by default.
-   */
-  useBinaryFormat?: boolean;
-
-  /**
-   * Interceptors that should be applied to all calls running through
-   * this transport. See the Interceptor type for details.
-   */
-  interceptors?: Interceptor[];
-
-  /**
-   * Options for the JSON format.
-   * By default, unknown fields are ignored.
-   */
-  jsonOptions?: Partial<JsonReadOptions & JsonWriteOptions>;
-
-  /**
-   * Options for the binary wire format.
-   */
-  binaryOptions?: Partial<BinaryReadOptions & BinaryWriteOptions>;
-
-  /**
-   * The timeout in milliseconds to apply to all requests.
-   *
-   * This can be overridden on a per-request basis by passing a timeoutMs.
-   */
-  defaultTimeoutMs?: number;
-}
-
-/**
- * Create a Transport for the Connect-over-WebSocket protocol, which makes
- * all four RPC types available to web browsers. It uses the WebSocket API
- * and opens one connection per call.
- *
- * To send a request header over WebSockets, add the name to the server's
- * allow list first.
- */
-export function createWebSocketTransport(
-  options: WebSocketTransportOptions,
-): Transport {
-  return {
-    async unary<I extends DescMessage, O extends DescMessage>(
-      method: DescMethodUnary<I, O>,
-      signal: AbortSignal | undefined,
-      timeoutMs: number | undefined,
-      header: HeadersInit | undefined,
-      message: MessageInitShape<I>,
-      contextValues?: ContextValues,
-    ): Promise<UnaryResponse<I, O>> {
-      timeoutMs =
-        timeoutMs === undefined
-          ? options.defaultTimeoutMs
-          : timeoutMs <= 0
-            ? undefined
-            : timeoutMs;
-      return await runUnaryCall<I, O>({
-        interceptors: options.interceptors,
-        signal,
-        timeoutMs,
-        req: {
-          stream: false,
-          service: method.parent,
-          method,
-          requestMethod: "GET",
-          url: createUrl(options.baseUrl, method, timeoutMs),
-          header: new Headers(header),
-          contextValues: contextValues ?? createContextValues(),
-          message,
-        },
-        next: async (req) => {
-          const response = await call(options, method, {
-            ...req,
-            message: [req.message],
-          });
-
-          const messages: MessageShape<O>[] = [];
-          for await (const responseMessage of response.message) {
-            messages.push(responseMessage);
-          }
-          if (messages.length !== 1) {
-            throw new ConnectError(
-              `protocol error: received ${messages.length} messages, expected exactly one`,
-              Code.Unimplemented,
-            );
-          }
-
-          return {
-            stream: false,
-            service: method.parent,
-            method,
-            header: response.header,
-            message: messages[0],
-            trailer: response.trailer,
-          };
-        },
-      });
+export async function webSocketStream<
+  I extends DescMessage,
+  O extends DescMessage,
+>(
+  options: ConnectTransportOptions,
+  method: DescMethodStreaming<I, O>,
+  signal: AbortSignal | undefined,
+  timeoutMs: number | undefined,
+  header: HeadersInit | undefined,
+  input: AsyncIterable<MessageInitShape<I>>,
+  contextValues?: ContextValues,
+): Promise<StreamResponse<I, O>> {
+  return await runStreamingCall<I, O>({
+    interceptors: options.interceptors,
+    timeoutMs,
+    signal,
+    req: {
+      stream: true,
+      service: method.parent,
+      method,
+      requestMethod: "GET",
+      url: createWebSocketUrl(options.baseUrl, method, timeoutMs),
+      header: new Headers(header),
+      contextValues: contextValues ?? createContextValues(),
+      message: input,
     },
-
-    async stream<I extends DescMessage, O extends DescMessage>(
-      method: DescMethodStreaming<I, O>,
-      signal: AbortSignal | undefined,
-      timeoutMs: number | undefined,
-      header: HeadersInit | undefined,
-      input: AsyncIterable<MessageInitShape<I>>,
-      contextValues?: ContextValues,
-    ): Promise<StreamResponse<I, O>> {
-      timeoutMs =
-        timeoutMs === undefined
-          ? options.defaultTimeoutMs
-          : timeoutMs <= 0
-            ? undefined
-            : timeoutMs;
-
-      return await runStreamingCall<I, O>({
-        interceptors: options.interceptors,
-        signal,
-        timeoutMs,
-        req: {
-          stream: true,
-          service: method.parent,
-          method,
-          requestMethod: "GET",
-          url: createUrl(options.baseUrl, method, timeoutMs),
-          header: new Headers(header),
-          contextValues: contextValues ?? createContextValues(),
-          message: input,
-        },
-        next: async (req) => ({
-          ...req,
-          ...(await call(options, method, req)),
-        }),
-      });
-    },
-  };
+    next: (req) => openWebSocketStream(options, method, req),
+  });
 }
 
 /**
  * Creates the WebSocket URL of a call from the base URL of the transport.
  */
-function createUrl(
+export function createWebSocketUrl(
   baseUrl: string,
-  method: DescMethodUnary | DescMethodStreaming,
+  method: DescMethodStreaming,
   timeoutMs: number | undefined,
 ): string {
-  const url = new URL(baseUrl || "/", globalThis.location?.href);
+  // Resolve a relative base URL the same way as fetch does: against the base
+  // URL of the document, which a <base> element can change, or against the
+  // location where there is no document, for example in a worker.
+  let url: URL;
+  try {
+    url = new URL(
+      baseUrl || "/",
+      globalThis.document?.baseURI ?? globalThis.location?.href,
+    );
+  } catch (_) {
+    throw new ConnectError(
+      `cannot resolve base URL "${baseUrl}"`,
+      Code.Internal,
+    );
+  }
   switch (url.protocol) {
     case "http:":
       url.protocol = "ws:";
@@ -234,12 +112,9 @@ function createUrl(
     case "https:":
       url.protocol = "wss:";
       break;
-    case "ws:":
-    case "wss:":
-      break;
     default:
       throw new ConnectError(
-        `base URL scheme "${url.protocol}" must be http, https, ws, or wss`,
+        `base URL scheme "${url.protocol}" must be http or https`,
         Code.Internal,
       );
   }
@@ -255,23 +130,21 @@ function createUrl(
 /**
  * Runs one call on a new connection, and returns once the header is read.
  */
-async function call<I extends DescMessage, O extends DescMessage>(
-  options: WebSocketTransportOptions,
-  method: DescMethodUnary<I, O> | DescMethodStreaming<I, O>,
-  req: {
-    url: string;
-    header: Headers;
-    signal: AbortSignal;
-    message: AsyncIterable<MessageShape<I>> | Iterable<MessageShape<I>>;
-  },
-): Promise<{
-  header: Headers;
-  trailer: Headers;
-  message: AsyncIterable<MessageShape<O>>;
-}> {
-  validateMetadata(req.header);
+async function openWebSocketStream<
+  I extends DescMessage,
+  O extends DescMessage,
+>(
+  options: ConnectTransportOptions,
+  method: DescMethodStreaming<I, O>,
+  req: StreamRequest<I, O>,
+): Promise<StreamResponse<I, O>> {
+  // We send the headers as they are now. An interceptor cannot change them
+  // after it called next().
+  const requestHeader = new Headers(req.header);
+  validateMetadata(requestHeader);
   const serializationOptions: MessageSerializationOptions = {
-    ...options,
+    jsonOptions: options.jsonOptions,
+    binaryOptions: options.binaryOptions,
     useBinaryFormat: options.useBinaryFormat ?? false,
   };
   const subprotocol = serializationOptions.useBinaryFormat
@@ -306,7 +179,13 @@ async function call<I extends DescMessage, O extends DescMessage>(
       resolve(event.code);
     });
   });
+  // After the S message of the server, we must not send anything but a Close
+  // frame: see the Connect protocol, "Message Ordering and Cardinality".
+  let serverEnded = false;
   socket.addEventListener("message", (event) => {
+    // "S" is the marker of the S message, which is always a text frame. See
+    // deserializeMessage().
+    serverEnded ||= typeof event.data === "string" && event.data[0] === "S";
     // TODO: Limit the queue, since WebSocket cannot pause for backpressure.
     messageQueue.push(
       typeof event.data === "string"
@@ -327,7 +206,7 @@ async function call<I extends DescMessage, O extends DescMessage>(
     void closed.then(() =>
       reject(
         new ConnectError(
-          "WebSocket connection failed: check that the server supports Connect over WebSocket and allows this origin",
+          "WebSocket connection failed: check that the server supports WebSocket for Connect and allows this origin",
           Code.Unavailable,
         ),
       ),
@@ -341,7 +220,7 @@ async function call<I extends DescMessage, O extends DescMessage>(
 
   let sendError: ConnectError | undefined;
   function send(message: ClientMessage<MessageShape<I>>): void {
-    if (!req.signal.aborted) {
+    if (!req.signal.aborted && !serverEnded) {
       socket.send(
         serializeMessage(message, method.input, serializationOptions),
       );
@@ -349,13 +228,18 @@ async function call<I extends DescMessage, O extends DescMessage>(
   }
   async function sendMessages(): Promise<void> {
     try {
-      send({ type: "metadata", value: req.header });
+      send({ type: "metadata", value: requestHeader });
       for await (const message of req.message) {
         // TODO: Wait while socket.bufferedAmount is high, for backpressure.
         send({ type: "body", value: message });
       }
       send({ type: "end", value: undefined });
     } catch (e) {
+      if (serverEnded) {
+        // The outcome of the call is the one of the server. The connection
+        // closes when the S message is read.
+        return;
+      }
       sendError = ConnectError.from(e);
       close(closeCodeConnectClientError, sendError.rawMessage);
     }
@@ -382,7 +266,7 @@ async function call<I extends DescMessage, O extends DescMessage>(
     if (req.signal.aborted) {
       throw ConnectError.from(getAbortSignalReason(req.signal), Code.Canceled);
     }
-    throw sendError ?? closeError(await closed);
+    throw sendError ?? errorFromCloseCode(await closed);
   }
 
   const message = await read();
@@ -395,14 +279,28 @@ async function call<I extends DescMessage, O extends DescMessage>(
 
   async function* readBodies(): AsyncIterable<MessageShape<O>> {
     let message = await read();
+    let count = 0;
     while (message.type === "body") {
+      // A second B on a client-streaming RPC fails the call at once: see the
+      // Connect protocol, "Message Ordering and Cardinality".
+      if (method.methodKind === "client_streaming" && ++count > 1) {
+        const error = protocolError(
+          "received extra messages for client streaming method",
+          undefined,
+          Code.Unimplemented,
+        );
+        close(closeCodeConnectClientError, error.rawMessage);
+        throw error;
+      }
       yield message.value;
       message = await read();
     }
 
+    // deserializeMessage() also parses the messages of a client: an end
+    // without a value is a C message, which a server must not send.
     if (message.type !== "end" || message.value === undefined) {
       const error = protocolError(
-        "server stream did not end with an S message",
+        `unexpected ${message.type === "metadata" ? "M" : "C"} message`,
       );
       close(closeCodeConnectClientError, error.rawMessage);
       throw error;
@@ -422,14 +320,15 @@ async function call<I extends DescMessage, O extends DescMessage>(
     });
   }
 
-  return { header, trailer, message: readBodies() };
+  return { ...req, header, trailer, message: readBodies() };
 }
 
 /**
  * Creates the error for a connection that closed before the end message.
- * See RFC 008 §13.1, "Closing without a terminal message".
+ * This is always an error, also for close code 1000: see the Connect
+ * protocol, "Connection Closure".
  */
-function closeError(closeCode: number): ConnectError {
+function errorFromCloseCode(closeCode: number): ConnectError {
   let code: Code;
   switch (closeCode) {
     case closeCodeMessageTooBig:
