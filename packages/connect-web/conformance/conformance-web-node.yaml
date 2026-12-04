@@ -12,7 +12,16 @@ features:
   streamTypes:
     - STREAM_TYPE_UNARY
     - STREAM_TYPE_SERVER_STREAM
+    - STREAM_TYPE_CLIENT_STREAM
+    - STREAM_TYPE_HALF_DUPLEX_BIDI_STREAM
+    - STREAM_TYPE_FULL_DUPLEX_BIDI_STREAM
   supportsTls: false
   supportsH2c: false
   supportsConnectGet: true
   supportsHalfDuplexBidiOverHttp1: false
+  supportsWebsocket: true
+# Client streams run over WebSocket only. Bidi streams are not possible over
+# HTTP/1.1 without it.
+excludeCases:
+  - streamType: STREAM_TYPE_CLIENT_STREAM
+    useWebsocket: false

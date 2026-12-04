@@ -1,0 +1,14 @@
+# The client rejects a response with a content type that has a parameter.
+Connect JSON Content-Type Parameter Responses/**/charset-utf-8-quoted
+Connect JSON Content-Type Parameter Responses/**/charset-utf-8-with-unknown-parameter
+Connect JSON Content-Type Parameter Responses/**/unknown-parameter
+Connect JSON Content-Type Parameter Responses/**/unknown-parameter-then-charset-utf-8
+Connect Proto Content-Type Parameter Responses/**/unknown-parameter
+# The client reports unknown, not internal, for an unsupported charset.
+Connect JSON Content-Type Parameter Responses/**/unknown-parameter-then-unsupported-charset
+Connect JSON Content-Type Parameter Responses/**/unsupported-charset
+# The client fails to decode a status message with an invalid percent-encoding.
+gRPC Status Message/**/invalid-escape
+gRPC Status Message/**/unescaped-percent
+gRPC-Web Status Message/**/invalid-escape
+gRPC-Web Status Message/**/unescaped-percent
