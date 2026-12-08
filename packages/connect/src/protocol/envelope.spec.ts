@@ -307,7 +307,7 @@ describe("createEnvelopeDecoder()", () => {
         new Uint8Array([0x01, 0x02, 0x03, 0x04, 0x05]),
       );
       assert.throws(
-        () => buf.decode(chunk),
+        () => Array.from(buf.decode(chunk)),
         (err) => {
           assert.match(
             (err as Error).message,
@@ -324,7 +324,7 @@ describe("createEnvelopeDecoder()", () => {
         new Uint8Array([0x01, 0x02, 0x03, 0x04, 0x05]),
       ).slice(0, 5);
       assert.throws(
-        () => buf.decode(chunk),
+        () => Array.from(buf.decode(chunk)),
         (err) => {
           assert.match(
             (err as Error).message,
@@ -342,7 +342,7 @@ describe("createEnvelopeDecoder()", () => {
       0b10000000,
       new Uint8Array([0xde, 0xad, 0xbe, 0xef]),
     );
-    const envelopes1 = buf.decode(chunk1);
+    const envelopes1 = Array.from(buf.decode(chunk1));
     assert.strictEqual(buf.byteLength, 0);
     assert.strictEqual(envelopes1.length, 1);
     assert.strictEqual(envelopes1[0].flags, 0b10000000);
@@ -355,7 +355,7 @@ describe("createEnvelopeDecoder()", () => {
       0b00000001,
       new Uint8Array([0xde, 0xad, 0xbe, 0xe0]),
     );
-    const envelopes2 = buf.decode(chunk2);
+    const envelopes2 = Array.from(buf.decode(chunk2));
     assert.strictEqual(buf.byteLength, 0);
     assert.strictEqual(envelopes2.length, 1);
     assert.strictEqual(envelopes2[0].flags, 0b00000001);
@@ -374,15 +374,15 @@ describe("createEnvelopeDecoder()", () => {
     const chunk2 = data.slice(3, 6);
     const chunk3 = data.slice(6);
 
-    const envelopes1 = buf.decode(chunk1);
+    const envelopes1 = Array.from(buf.decode(chunk1));
     assert.strictEqual(buf.byteLength, 3);
     assert.strictEqual(envelopes1.length, 0);
 
-    const envelopes2 = buf.decode(chunk2);
+    const envelopes2 = Array.from(buf.decode(chunk2));
     assert.strictEqual(buf.byteLength, 1);
     assert.strictEqual(envelopes2.length, 0);
 
-    const envelopes3 = buf.decode(chunk3);
+    const envelopes3 = Array.from(buf.decode(chunk3));
     assert.strictEqual(buf.byteLength, 0);
     assert.strictEqual(envelopes3.length, 1);
     assert.strictEqual(envelopes3[0].flags, 0b10000000);
@@ -393,10 +393,12 @@ describe("createEnvelopeDecoder()", () => {
   });
   it("decode multiple", () => {
     const buf = createEnvelopeDecoder(4);
-    const envelopes = buf.decode(
-      encodeEnvelopes(
-        { flags: 0b10000000, data: new Uint8Array([0xde, 0xad, 0xbe, 0xef]) },
-        { flags: 0b00000001, data: new Uint8Array([0xde, 0xad, 0xbe, 0xe0]) },
+    const envelopes = Array.from(
+      buf.decode(
+        encodeEnvelopes(
+          { flags: 0b10000000, data: new Uint8Array([0xde, 0xad, 0xbe, 0xef]) },
+          { flags: 0b00000001, data: new Uint8Array([0xde, 0xad, 0xbe, 0xe0]) },
+        ),
       ),
     );
     assert.strictEqual(buf.byteLength, 0);

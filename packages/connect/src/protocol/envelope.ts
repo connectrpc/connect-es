@@ -50,7 +50,7 @@ export type EnvelopeDecoder = {
    * If a message exceeds `readMaxBytes`, raise an error. The decoder must be
    * discarded.
    */
-  decode(chunk: Uint8Array): EnvelopedMessage[];
+  decode(chunk: Uint8Array): Iterable<EnvelopedMessage>;
 
   /**
    * Size of the buffer. Use this property to check for incomplete data.
@@ -90,17 +90,15 @@ class EnvelopeDecoderImpl implements EnvelopeDecoder {
     return this.buf.reduce((a, b) => a + b.byteLength, 0);
   }
 
-  decode(chunk: Uint8Array): EnvelopedMessage[] {
+  *decode(chunk: Uint8Array): Generator<EnvelopedMessage> {
     this.buf.push(chunk);
-    const envs: EnvelopedMessage[] = [];
     for (;;) {
-      let env = this.pop();
+      const env = this.pop();
       if (!env) {
-        break;
+        return;
       }
-      envs.push(env);
+      yield env;
     }
-    return envs;
   }
 
   // consume an enveloped message

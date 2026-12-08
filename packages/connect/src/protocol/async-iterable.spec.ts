@@ -625,6 +625,19 @@ describe("transforming asynchronous iterables", () => {
           return true;
         });
       });
+      it("should yield envelopes that precede an error in the same chunk", async () => {
+        const chunk = new Uint8Array([0, 0, 0, 0, 1, 0xde, 0, 0, 0, 0, 4]);
+        const it = pipe(
+          createAsyncIterable([chunk]),
+          transformSplitEnvelope(3),
+        )[Symbol.asyncIterator]();
+
+        assert.deepStrictEqual(await it.next(), {
+          done: false,
+          value: { flags: 0, data: new Uint8Array([0xde]) },
+        });
+        await assert.rejects(it.next(), ConnectError);
+      });
     });
   });
 
