@@ -34,6 +34,9 @@ import type {
   ClientResponseResult,
 } from "./gen/connectrpc/conformance/v1/client_compat_pb.js";
 
+/**
+ * @private Internal code, does not follow semantic versioning.
+ */
 export function getCancelTiming(compatRequest: ClientCompatRequest) {
   const def = {
     beforeCloseSend: undefined,
@@ -60,6 +63,8 @@ export function getCancelTiming(compatRequest: ClientCompatRequest) {
 
 /**
  * Get the headers for a conformance client request.
+ *
+ * @private Internal code, does not follow semantic versioning.
  */
 export function getRequestHeaders(
   compatRequest: ClientCompatRequest,
@@ -71,6 +76,8 @@ export function getRequestHeaders(
 
 /**
  * Get a single request message for a conformance client call.
+ *
+ * @private Internal code, does not follow semantic versioning.
  */
 export function getSingleRequestMessage<T extends DescMessage>(
   compatRequest: ClientCompatRequest,
@@ -93,6 +100,8 @@ export function getSingleRequestMessage<T extends DescMessage>(
 
 /**
  * Get a request messages for a conformance client call.
+ *
+ * @private Internal code, does not follow semantic versioning.
  */
 export function* getRequestMessages<T extends DescMessage>(
   compatRequest: ClientCompatRequest,
@@ -111,6 +120,8 @@ export function* getRequestMessages<T extends DescMessage>(
 
 /**
  * Record an error from a failed conformance client call in the result message.
+ *
+ * @private Internal code, does not follow semantic versioning.
  */
 export function setClientErrorResult(
   result: ClientResponseResult,
@@ -128,6 +139,9 @@ export function setClientErrorResult(
   result.responseTrailers = convertToProtoHeaders(connectError.metadata);
 }
 
+/**
+ * @private Internal code, does not follow semantic versioning.
+ */
 export function connectErrorFromProto(err: ConformanceError) {
   // The ConnectError constructor accepts messages for details.
   // The conformance error details are the raw google.protobuf.Any messages.
@@ -146,6 +160,9 @@ export function connectErrorFromProto(err: ConformanceError) {
   );
 }
 
+/**
+ * @private Internal code, does not follow semantic versioning.
+ */
 export function convertToProtoError(err: ConnectError) {
   const details: Any[] = [];
   for (const detail of err.details) {
@@ -167,6 +184,9 @@ export function convertToProtoError(err: ConnectError) {
   });
 }
 
+/**
+ * @private Internal code, does not follow semantic versioning.
+ */
 export function convertToProtoHeaders(headers: Headers): ConformanceHeader[] {
   const result: ConformanceHeader[] = [];
   headers.forEach((value, key) => {
@@ -180,6 +200,9 @@ export function convertToProtoHeaders(headers: Headers): ConformanceHeader[] {
   return result;
 }
 
+/**
+ * @private Internal code, does not follow semantic versioning.
+ */
 export function appendProtoHeaders(
   headers: Headers,
   protoHeaders: ConformanceHeader[],
@@ -191,6 +214,9 @@ export function appendProtoHeaders(
   }
 }
 
+/**
+ * @private Internal code, does not follow semantic versioning.
+ */
 export function wait(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }

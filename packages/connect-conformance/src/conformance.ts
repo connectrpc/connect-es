@@ -27,6 +27,9 @@ import { pipeline } from "node:stream/promises";
 import { Readable } from "node:stream";
 import { execFileSync } from "node:child_process";
 
+/**
+ * @private Internal code, does not follow semantic versioning.
+ */
 export async function run(version: string) {
   const { archive, bin } = getArtifactNameForEnv(version);
   const tempDir = getTempDir(version);

@@ -18,6 +18,8 @@ import { Code, ConnectError } from "@connectrpc/connect";
  * Similar to ConnectError.from(), this function turns any value into
  * a ConnectError, but special cases some Node.js specific error codes and
  * sets an appropriate Connect error code.
+ *
+ * @private Internal code, does not follow semantic versioning.
  */
 export function connectErrorFromNodeReason(reason: unknown): ConnectError {
   let code = Code.Internal;
@@ -70,6 +72,8 @@ export function connectErrorFromNodeReason(reason: unknown): ConnectError {
  * Unwraps a chain of errors, by walking through all "cause" properties
  * recursively.
  * This function is useful to find the root cause of an error.
+ *
+ * @private Internal code, does not follow semantic versioning.
  */
 export function unwrapNodeErrorChain(reason: unknown): Error[] {
   const chain: Error[] = [];
@@ -98,6 +102,8 @@ export function unwrapNodeErrorChain(reason: unknown): Error[] {
  * have an additional `syscall` property - a string that identifies native
  * components, for example "getaddrinfo" of libuv.
  * For more information, see https://github.com/nodejs/node/blob/f6052c68c1f9a4400a723e9c0b79da14197ab754/lib/internal/errors.js
+ *
+ * @private Internal code, does not follow semantic versioning.
  */
 export function getNodeErrorProps(reason: unknown): {
   code?: string;
@@ -117,6 +123,8 @@ export function getNodeErrorProps(reason: unknown): {
 
 /**
  * Returns a ConnectError for an HTTP/2 error code.
+ *
+ * @private Internal code, does not follow semantic versioning.
  */
 export function connectErrorFromH2ResetCode(
   rstCode: number,
@@ -177,6 +185,9 @@ export function connectErrorFromH2ResetCode(
   return undefined;
 }
 
+/**
+ * @private Internal code, does not follow semantic versioning.
+ */
 export enum H2Code {
   NO_ERROR = 0x0,
   PROTOCOL_ERROR = 0x1,

@@ -22,6 +22,8 @@ import type * as http2 from "node:http2";
  * http and the http2 package.
  *
  * HTTP/2 pseudo-headers (:method, :path, etc.) are stripped.
+ *
+ * @private Internal code, does not follow semantic versioning.
  */
 export function nodeHeaderToWebHeader(
   nodeHeaders:
@@ -57,6 +59,8 @@ export function nodeHeaderToWebHeader(
  * Optionally accepts default Node.js headers as a dict or an array.
  * If provided, fetch API headers are appended to the defaults.
  * The original defaults headers are not modified.
+ *
+ * @private Internal code, does not follow semantic versioning.
  */
 export function webHeaderToNodeHeaders(
   headersInit: HeadersInit,

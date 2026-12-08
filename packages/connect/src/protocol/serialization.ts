@@ -188,6 +188,8 @@ type BinarySerializationOptions = Partial<
 /**
  * Creates a Serialization object for serializing the given protobuf message
  * with the protobuf binary format.
+ *
+ * @private Internal code, does not follow semantic versioning.
  */
 export function createBinarySerialization<Desc extends DescMessage>(
   desc: Desc,
@@ -226,6 +228,8 @@ type JsonSerializationOptions = Partial<JsonReadOptions & JsonWriteOptions> & {
  * with the protobuf canonical JSON encoding.
  *
  * By default, unknown fields are ignored.
+ *
+ * @private Internal code, does not follow semantic versioning.
  */
 export function createJsonSerialization<Desc extends DescMessage>(
   desc: Desc,

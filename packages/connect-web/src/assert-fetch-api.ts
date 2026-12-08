@@ -14,6 +14,8 @@
 
 /**
  * Asserts that the fetch API is available.
+ *
+ * @private Internal code, does not follow semantic versioning.
  */
 export function assertFetchApi(): void {
   try {
