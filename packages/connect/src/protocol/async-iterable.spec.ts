@@ -32,7 +32,7 @@ import {
 import type { Serialization } from "./serialization.js";
 import { ConnectError } from "../connect-error.js";
 import { Code } from "../code.js";
-import type { EnvelopedMessage } from "./envelope.js";
+import { encodeEnvelopes, type EnvelopedMessage } from "./envelope.js";
 import type { Compression } from "./compression.js";
 import {
   createAsyncIterableBytes,
@@ -624,6 +624,20 @@ describe("transforming asynchronous iterables", () => {
           );
           return true;
         });
+      });
+      it("should yield envelopes that precede an error in the same chunk", async () => {
+        const allowed = { flags: 0, data: new Uint8Array(0) };
+        const tooLarge = { flags: 0, data: new Uint8Array(1) };
+        const it = pipe(
+          createAsyncIterable([encodeEnvelopes(allowed, tooLarge)]),
+          transformSplitEnvelope(0),
+        )[Symbol.asyncIterator]();
+
+        assert.deepStrictEqual(await it.next(), {
+          done: false,
+          value: allowed,
+        });
+        await assert.rejects(it.next(), ConnectError);
       });
     });
   });
