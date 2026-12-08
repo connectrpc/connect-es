@@ -19,21 +19,17 @@ import { Code, ConnectError } from "@connectrpc/connect";
  * a ConnectError, but special cases some Node.js specific error codes and
  * sets an appropriate Connect error code.
  */
-export function connectErrorFromNodeReason(reason: unknown): ConnectError {
+export function connectErrorFromNodeReason(
+  reason: unknown,
+  side: "client" | "server",
+): ConnectError {
   let code = Code.Internal;
   const chain = unwrapNodeErrorChain(reason).map(getNodeErrorProps);
   if (chain.some((p) => p.code == "ERR_STREAM_WRITE_AFTER_END")) {
-    // We do not want intentional errors from the server to be shadowed
-    // by client-side errors.
-    // This can occur if the server has written a response with an error
-    // and has ended the connection. This response may already sit in a
-    // buffer on the client, while it is still writing to the request
-    // body.
-    // To avoid this problem, we wrap ERR_STREAM_WRITE_AFTER_END as a
-    // ConnectError with Code.Aborted. The special meaning of this code
-    // in this situation is documented in StreamingConn.send() and in
-    // createServerStreamingFn().
-    code = Code.Aborted;
+    // The server ended the call while the client was still writing. Callers
+    // must not let this error shadow the server's response, so it only reaches
+    // the request body, like the error that ends it when the call is canceled.
+    code = Code.Canceled;
   } else if (
     chain.some(
       (p) =>
@@ -42,9 +38,7 @@ export function connectErrorFromNodeReason(reason: unknown): ConnectError {
         p.code == "ECONNRESET",
     )
   ) {
-    // A handler whose stream is suddenly destroyed usually means the client
-    // hung up. This behavior is triggered by the conformance test "cancel_after_begin".
-    code = Code.Aborted;
+    code = side == "server" ? Code.Canceled : Code.Unavailable;
   } else if (
     chain.some(
       (p) =>
@@ -54,8 +48,6 @@ export function connectErrorFromNodeReason(reason: unknown): ConnectError {
         p.code == "ECONNREFUSED",
     )
   ) {
-    // Calling an unresolvable host should raise a ConnectError with
-    // Code.Aborted.
     // This behavior is covered by the conformance test "unresolvable_host".
     code = Code.Unavailable;
   }

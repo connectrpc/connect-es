@@ -204,7 +204,7 @@ describe("universalRequestFromNodeRequest()", () => {
       }
       req.destroy();
     }
-    it("should abort request signal with ConnectError and Code.Aborted", async () => {
+    it("should abort request signal with ConnectError and Code.Canceled", async () => {
       await request();
       while (serverRequest?.signal.reason === undefined) {
         await new Promise((r) => setTimeout(r, 1));
@@ -212,7 +212,7 @@ describe("universalRequestFromNodeRequest()", () => {
       assert.ok(serverRequest.signal.reason instanceof ConnectError);
       assert.strictEqual(
         serverRequest.signal.reason.message,
-        "[aborted] aborted",
+        "[canceled] aborted",
       );
     });
     it("should error request body stream with ECONNRESET", async () => {
