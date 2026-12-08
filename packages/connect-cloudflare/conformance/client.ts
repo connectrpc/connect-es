@@ -77,6 +77,14 @@ async function main() {
     try {
       const response = await client.invoke({ request: req });
       res = response.response ?? res;
+      if (res.result.case === "response") {
+        const result = res.result.value;
+        if (result.payloads.length === 0 || req.testName.endsWith("-0001")) {
+          console.error(
+            `DEBUG ${req.testName} payloads=${result.payloads.length} error=${result.error?.message}`,
+          );
+        }
+      }
     } catch (e) {
       res.result = {
         case: "error",

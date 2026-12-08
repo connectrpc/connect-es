@@ -39,11 +39,53 @@ type CloudflareRequestInit = RequestInit & {
   cf?: RequestInitCfProperties;
 };
 
+/**
+ * Debug only: the raw response of the last call, as hex chunks.
+ */
+export let lastResponseDump: Promise<string> | undefined;
+
+/**
+ * Debug only: records the status, headers, and raw body chunks of a response.
+ */
+function dumpResponse(fetched: Response): Response {
+  if (fetched.body === null) {
+    lastResponseDump = Promise.resolve(`status=${fetched.status} body=null`);
+    return fetched;
+  }
+  const [forClient, forDump] = fetched.body.tee();
+  const headers = [...fetched.headers].map(([k, v]) => `${k}: ${v}`).join("; ");
+  lastResponseDump = (async () => {
+    const chunks: string[] = [];
+    const reader = forDump.getReader();
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) {
+          break;
+        }
+        chunks.push(
+          Array.from(value as Uint8Array, (b) =>
+            b.toString(16).padStart(2, "0"),
+          ).join(""),
+        );
+      }
+    } catch (e) {
+      chunks.push(`READ-ERROR(${(e as Error).message})`);
+    }
+    return `status=${fetched.status} headers=[${headers}] chunks=[${chunks.join("|")}]`;
+  })();
+  return new Response(forClient, {
+    headers: fetched.headers,
+    status: fetched.status,
+    statusText: fetched.statusText,
+  });
+}
+
 function createWorkerHttpClient(cf?: RequestInitCfProperties) {
   return createFetchClient(async (input, init) => {
     const cfInit: CloudflareRequestInit | undefined =
       cf === undefined ? init : { ...init, cf };
-    const res = await fetch(input, cfInit);
+    const res = dumpResponse(await fetch(input, cfInit));
     // Cloudflare decompresses the response, but retains the original content-encoding and
     // content-length headers.
     //

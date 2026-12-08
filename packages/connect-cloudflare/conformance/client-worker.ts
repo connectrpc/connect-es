@@ -26,7 +26,7 @@ import {
   ClientCompatResponseSchema,
   ClientErrorResultSchema,
 } from "@connectrpc/connect-conformance";
-import { createTransport } from "./transport.js";
+import { createTransport, lastResponseDump } from "./transport.js";
 import { createWorkerHandler } from "./handler.js";
 import {
   InvokeRequestSchema,
@@ -61,6 +61,15 @@ export default createWorkerHandler({
             createTransport(req.request),
             req.request,
           );
+          if (invokeResult.error !== undefined) {
+            const dump = await Promise.race([
+              lastResponseDump ?? Promise.resolve("no dump"),
+              new Promise<string>((resolve) =>
+                setTimeout(() => resolve("dump timed out"), 1000),
+              ),
+            ]);
+            invokeResult.error.message += ` RAW ${dump}`;
+          }
           res.result = { case: "response", value: invokeResult };
         } catch (e) {
           res.result = {
