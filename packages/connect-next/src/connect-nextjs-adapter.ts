@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { createConnectRouter } from "@connectrpc/connect";
+import { Code, ConnectError, createConnectRouter } from "@connectrpc/connect";
 import type {
   ConnectRouter,
   ConnectRouterOptions,
@@ -119,6 +119,9 @@ export function nextJsApiRouter(options: NextJsApiRouterOptions): ApiRoute {
       );
       await universalResponseToNodeResponse(uRes, res);
     } catch (e) {
+      if (ConnectError.from(e).code == Code.Canceled) {
+        return;
+      }
       console.error(
         `handler for rpc ${uHandler.method.name} of ${uHandler.service.typeName} failed`,
         e,
