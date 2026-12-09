@@ -285,7 +285,10 @@ export function createGrpcWebTransport(
           // > [...] Trailers-Only is permitted for calls that produce an immediate error.
           // See https://github.com/grpc/grpc/blob/master/doc/PROTOCOL-HTTP2.md
           // See https://github.com/traefik/traefik/issues/13842
-          if (foundStatus && !(isTrailer && data.byteLength === 0)) {
+          if (
+            foundStatus &&
+            !(isTrailer && trailerParse(data).keys().next().done === true)
+          ) {
             throw "extra data for trailers-only";
           }
           if (isTrailer) {
