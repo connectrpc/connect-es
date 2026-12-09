@@ -77,6 +77,9 @@ type UnaryFn<I extends DescMessage, O extends DescMessage> = (
   options?: CallOptions,
 ) => Promise<MessageShape<O>>;
 
+/**
+ * @private Internal code, does not follow semantic versioning.
+ */
 export function createUnaryFn<I extends DescMessage, O extends DescMessage>(
   transport: Transport,
   method: DescMethodUnary<I, O>,
@@ -105,6 +108,9 @@ type ServerStreamingFn<I extends DescMessage, O extends DescMessage> = (
   options?: CallOptions,
 ) => AsyncIterable<MessageShape<O>>;
 
+/**
+ * @private Internal code, does not follow semantic versioning.
+ */
 export function createServerStreamingFn<
   I extends DescMessage,
   O extends DescMessage,
@@ -135,6 +141,9 @@ type ClientStreamingFn<I extends DescMessage, O extends DescMessage> = (
   options?: CallOptions,
 ) => Promise<MessageShape<O>>;
 
+/**
+ * @private Internal code, does not follow semantic versioning.
+ */
 export function createClientStreamingFn<
   I extends DescMessage,
   O extends DescMessage,
@@ -187,6 +196,9 @@ type BiDiStreamingFn<I extends DescMessage, O extends DescMessage> = (
   options?: CallOptions,
 ) => AsyncIterable<MessageShape<O>>;
 
+/**
+ * @private Internal code, does not follow semantic versioning.
+ */
 export function createBiDiStreamingFn<
   I extends DescMessage,
   O extends DescMessage,

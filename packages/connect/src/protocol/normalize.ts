@@ -22,6 +22,8 @@ import { create } from "@bufbuild/protobuf";
 /**
  *  Takes a partial protobuf messages of the
  *  specified message type as input, and returns full instances.
+ *
+ * @private Internal code, does not follow semantic versioning.
  */
 export function normalize<Desc extends DescMessage>(
   desc: Desc,
@@ -33,6 +35,8 @@ export function normalize<Desc extends DescMessage>(
 /**
  * Takes an AsyncIterable of partial protobuf messages of the
  * specified message type as input, and yields full instances.
+ *
+ * @private Internal code, does not follow semantic versioning.
  */
 export function normalizeIterable<Desc extends DescMessage>(
   desc: Desc,

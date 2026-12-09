@@ -38,10 +38,8 @@ export interface EnvelopedMessage {
 
 /**
  * Decodes chunks of raw bytes into enveloped messages.
- *
- * @private Internal code, does not follow semantic versioning.
  */
-export type EnvelopeDecoder = {
+type EnvelopeDecoder = {
   /**
    * Decode enveloped messages.
    *

@@ -189,7 +189,7 @@ export function createHandlerContext(
 /**
  * UnaryImpl is the signature of the implementation of a unary RPC.
  */
-export type UnaryImpl<I extends DescMessage, O extends DescMessage> = (
+type UnaryImpl<I extends DescMessage, O extends DescMessage> = (
   request: MessageShape<I>,
   context: HandlerContext,
 ) => Promise<MessageInitShape<O>> | MessageInitShape<O>;
@@ -198,10 +198,7 @@ export type UnaryImpl<I extends DescMessage, O extends DescMessage> = (
  * ClientStreamingImpl is the signature of the implementation of a
  * client-streaming RPC.
  */
-export type ClientStreamingImpl<
-  I extends DescMessage,
-  O extends DescMessage,
-> = (
+type ClientStreamingImpl<I extends DescMessage, O extends DescMessage> = (
   requests: AsyncIterable<MessageShape<I>>,
   context: HandlerContext,
 ) => Promise<MessageInitShape<O>>;
@@ -210,10 +207,7 @@ export type ClientStreamingImpl<
  * ServerStreamingImpl is the signature of the implementation of a
  * server-streaming RPC.
  */
-export type ServerStreamingImpl<
-  I extends DescMessage,
-  O extends DescMessage,
-> = (
+type ServerStreamingImpl<I extends DescMessage, O extends DescMessage> = (
   request: MessageShape<I>,
   context: HandlerContext,
 ) => AsyncIterable<MessageInitShape<O>>;
@@ -222,7 +216,7 @@ export type ServerStreamingImpl<
  * BiDiStreamingImpl is the signature of the implementation of a bi-di
  * streaming RPC.
  */
-export type BiDiStreamingImpl<I extends DescMessage, O extends DescMessage> = (
+type BiDiStreamingImpl<I extends DescMessage, O extends DescMessage> = (
   requests: AsyncIterable<MessageShape<I>>,
   context: HandlerContext,
 ) => AsyncIterable<MessageInitShape<O>>;

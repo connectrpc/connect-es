@@ -86,6 +86,8 @@ export function createNodeHttpClient(options: NodeHttpClientOptions) {
 
 /**
  * Manager for a HTTP/2 session.
+ *
+ * @private Internal code, does not follow semantic versioning.
  */
 export interface NodeHttp2ClientSessionManager {
   /**

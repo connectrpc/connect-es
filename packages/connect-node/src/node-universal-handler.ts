@@ -34,6 +34,8 @@ import type { ContextValues } from "@connectrpc/connect";
 /**
  * NodeHandlerFn is compatible with http.RequestListener and its equivalent
  * for http2.
+ *
+ * @private Internal code, does not follow semantic versioning.
  */
 export type NodeHandlerFn = (
   request: NodeServerRequest,
@@ -42,6 +44,8 @@ export type NodeHandlerFn = (
 
 /**
  * A Node.js server request from the http, https, or the http2 module.
+ *
+ * @private Internal code, does not follow semantic versioning.
  */
 export type NodeServerRequest = http.IncomingMessage | http2.Http2ServerRequest;
 
@@ -49,6 +53,8 @@ export type NodeServerRequest = http.IncomingMessage | http2.Http2ServerRequest;
  * A Node.js server response from the http, https, or the http2 module.
  * Note that we are taking the liberty to patch the types of write()
  * and writeHead() so that they are compatible with each other.
+ *
+ * @private Internal code, does not follow semantic versioning.
  */
 export type NodeServerResponse = (
   | Omit<http.ServerResponse, "write">

@@ -232,6 +232,8 @@ export interface ResponseCommon {
  * applyInterceptors takes the given UnaryFn or ServerStreamingFn, and wraps
  * it with each of the given interceptors, returning a new UnaryFn or
  * ServerStreamingFn.
+ *
+ * @private Internal code, does not follow semantic versioning.
  */
 export function applyInterceptors<T>(
   next: T,

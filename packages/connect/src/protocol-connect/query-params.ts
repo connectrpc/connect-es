@@ -16,7 +16,19 @@
  * @private Internal code, does not follow semantic versioning.
  */
 export const paramConnectVersion = "connect";
+/**
+ * @private Internal code, does not follow semantic versioning.
+ */
 export const paramEncoding = "encoding";
+/**
+ * @private Internal code, does not follow semantic versioning.
+ */
 export const paramCompression = "compression";
+/**
+ * @private Internal code, does not follow semantic versioning.
+ */
 export const paramBase64 = "base64";
+/**
+ * @private Internal code, does not follow semantic versioning.
+ */
 export const paramMessage = "message";

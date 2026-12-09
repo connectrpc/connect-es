@@ -114,6 +114,8 @@ export function getAbortSignalReason(signal: AbortSignal): unknown {
 
 /**
  * Settles like the promise, or with onAbort's result if the signal aborts first.
+ *
+ * @private Internal code, does not follow semantic versioning.
  */
 export function raceSignal<T, U>(
   promise: Promise<T>,

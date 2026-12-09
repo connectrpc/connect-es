@@ -28,6 +28,8 @@ import type * as https from "node:https";
 
 /**
  * Options specific to Node.js client transports that support HTTP/2 or HTTP 1.1.
+ *
+ * @private Internal code, does not follow semantic versioning.
  */
 export type NodeTransportOptions =
   | (NodeHttp1TransportOptions & { httpVersion: "1.1" })
@@ -35,6 +37,8 @@ export type NodeTransportOptions =
 
 /**
  * Options specific to Node.js client transports over HTTP/2.
+ *
+ * @private Internal code, does not follow semantic versioning.
  */
 export type NodeHttp2TransportOptions = {
   /**
