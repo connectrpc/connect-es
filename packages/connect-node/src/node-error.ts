@@ -35,7 +35,9 @@ export function connectErrorFromNodeReason(
       (p) =>
         p.code == "ERR_STREAM_DESTROYED" ||
         p.code == "ERR_HTTP2_INVALID_STREAM" ||
-        p.code == "ECONNRESET",
+        p.code == "ECONNRESET" ||
+        p.code == "EPIPE" ||
+        p.code == "ECANCELED",
     )
   ) {
     code = side == "server" ? Code.Canceled : Code.Unavailable;
