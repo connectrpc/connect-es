@@ -130,7 +130,7 @@ export function fastifyConnectPlugin(
           }
           await universalResponseToNodeResponse(uRes, reply.raw);
         } catch (e) {
-          if (ConnectError.from(e).code == Code.Aborted) {
+          if (ConnectError.from(e).code == Code.Canceled) {
             return;
           }
           console.error(
