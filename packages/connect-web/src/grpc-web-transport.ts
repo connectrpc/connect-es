@@ -49,7 +49,6 @@ import {
   validateResponse,
   validateTrailer,
 } from "@connectrpc/connect/protocol-grpc-web";
-import { assertFetchApi } from "./assert-fetch-api.js";
 
 /**
  * Options used to configure the gRPC-web transport.
@@ -73,8 +72,9 @@ export interface GrpcWebTransportOptions {
   baseUrl: string;
 
   /**
-   * By default, clients use the binary format for gRPC-web, because
-   * not all gRPC-web implementations support JSON.
+   * Uses the Protobuf binary format instead of JSON.
+   * Enabled by default, because not all gRPC-web implementations
+   * support JSON.
    */
   useBinaryFormat?: boolean;
 
@@ -380,4 +380,17 @@ export function createGrpcWebTransport(
       });
     },
   };
+}
+
+/**
+ * Asserts that the fetch API is available.
+ */
+function assertFetchApi(): void {
+  try {
+    new Headers();
+  } catch (_) {
+    throw new Error(
+      "connect-web requires the fetch API. Are you running on an old version of Node.js?",
+    );
+  }
 }

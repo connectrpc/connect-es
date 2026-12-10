@@ -13,14 +13,8 @@
 // limitations under the License.
 
 /**
- * Asserts that the fetch API is available.
+ * The query parameter of the handshake URL that carries the timeout.
+ *
+ * @private Internal code, does not follow semantic versioning.
  */
-export function assertFetchApi(): void {
-  try {
-    new Headers();
-  } catch (_) {
-    throw new Error(
-      "connect-web requires the fetch API. Are you running on an old version of Node.js?",
-    );
-  }
-}
+export const queryParamTimeoutMs = "connect-timeout-ms";
