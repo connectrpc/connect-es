@@ -504,7 +504,7 @@ function connect(
   }
 
   function onError(err: unknown) {
-    reject?.(connectErrorFromNodeReason(err));
+    reject?.(connectErrorFromNodeReason(err, "client"));
     cleanup();
   }
 
@@ -831,7 +831,7 @@ function ready(
       );
       state.onError?.(ce);
     } else {
-      state.onError?.(connectErrorFromNodeReason(err));
+      state.onError?.(connectErrorFromNodeReason(err, "client"));
     }
   }
 

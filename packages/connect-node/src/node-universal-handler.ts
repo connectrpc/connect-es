@@ -142,7 +142,7 @@ export function universalRequestFromNodeRequest(
     const onH1Error = (e: Error) => {
       nodeRequest.off("error", onH1Error);
       nodeResponsOrRequest.off("close", onH1Close);
-      abortController.abort(connectErrorFromNodeReason(e));
+      abortController.abort(connectErrorFromNodeReason(e, "server"));
     };
     const onH1Close = () => {
       nodeRequest.off("error", onH1Error);
@@ -150,7 +150,7 @@ export function universalRequestFromNodeRequest(
       // When subscribed to the response, this can get called before "error"
       abortController.abort(
         nodeRequest.errored
-          ? connectErrorFromNodeReason(nodeRequest.errored)
+          ? connectErrorFromNodeReason(nodeRequest.errored, "server")
           : undefined,
       );
     };
@@ -300,7 +300,7 @@ export async function universalResponseToNodeResponse(
     if (isWriteError) {
       it?.throw?.(e).catch(() => {});
     }
-    throw connectErrorFromNodeReason(e);
+    throw connectErrorFromNodeReason(e, "server");
   } finally {
     it?.return?.().catch(() => {});
   }
