@@ -94,7 +94,7 @@ export function expressConnectMiddleware(
     uHandler(uReq)
       .then((uRes) => universalResponseToNodeResponse(uRes, res))
       .catch((reason) => {
-        if (ConnectError.from(reason).code == Code.Aborted) {
+        if (ConnectError.from(reason).code == Code.Canceled) {
           return;
         }
         console.error(
