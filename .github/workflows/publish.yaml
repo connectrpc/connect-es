@@ -1,5 +1,11 @@
 name: Publish Package
 
+# This workflow's only concern is to publish to npmjs.com. It builds the
+# packages, but does not run tests, conformance tests, or static checks.
+# They run on every pull request and on main, including the release PR.
+# Running them again here means that a flaky test can leave a tagged
+# release without a matching version on npmjs.com.
+#
 # Requires npm trusted publishing to be configured for each package.
 # Minimum versions: npm >= 11.5.1, Node.js >= 22.14.0.
 # See: https://docs.npmjs.com/trusted-publishers
@@ -23,6 +29,5 @@ jobs:
           node-version-file: .nvmrc
           registry-url: "https://registry.npmjs.org"
       - run: npm ci
-      - run: npm run all
-      - run: node scripts/gh-diffcheck.js
+      - run: npx turbo run build --only
       - run: node scripts/publish.js
