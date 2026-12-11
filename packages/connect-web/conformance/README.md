@@ -20,6 +20,8 @@ For every environment, two client flavors are available:
 - Promise (using `createClient`)
 - Callback (using `createCallbackClient`)
 
+The callback client has no client-streaming or bidi-streaming calls. It has configs of its own (`conformance-web-callback.yaml` and `conformance-web-node-callback.yaml`) without the stream types that run over WebSocket.
+
 For every combination, a task is available:
 
 `npx turbo run conformance:<chrome|firefox|safari|node>:<promise|callback>`

@@ -13,8 +13,20 @@ features:
   streamTypes:
     - STREAM_TYPE_UNARY
     - STREAM_TYPE_SERVER_STREAM
+    - STREAM_TYPE_CLIENT_STREAM
+    - STREAM_TYPE_HALF_DUPLEX_BIDI_STREAM
+    - STREAM_TYPE_FULL_DUPLEX_BIDI_STREAM
   supportsTls: true
   supportsH2c: false
   supportsTlsClientCerts: false
   supportsConnectGet: true
   supportsHalfDuplexBidiOverHttp1: false
+  supportsWebsocket: true
+# Client streams and bidi streams run over WebSocket only.
+excludeCases:
+  - streamType: STREAM_TYPE_CLIENT_STREAM
+    useWebsocket: false
+  - streamType: STREAM_TYPE_HALF_DUPLEX_BIDI_STREAM
+    useWebsocket: false
+  - streamType: STREAM_TYPE_FULL_DUPLEX_BIDI_STREAM
+    useWebsocket: false
