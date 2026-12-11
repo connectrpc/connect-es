@@ -112,6 +112,12 @@ interface FakeWebSocketServer {
   send(data: Frame): void;
 
   /**
+   * Fails the connection, for example because of an invalid frame: the client
+   * gets an error event. A close() with the code 1006 follows in a runtime.
+   */
+  fail(): void;
+
+  /**
    * Closes the connection. Before accept(), this is a failed handshake, which
    * a browser reports with the code 1006.
    */
@@ -192,6 +198,7 @@ export function installFakeWebSocket(
           }
           this.dispatchEvent(new MessageEvent("message", { data }));
         },
+        fail: () => this.dispatchEvent(new Event("error")),
         close: (code) => this.dispatchClose(code),
       };
       queueMicrotask(() => {

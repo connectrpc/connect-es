@@ -1,3 +1,0 @@
-# Node.js 22 delivers a message it has buffered after it failed the connection for a text frame with invalid UTF-8. The client reads the S message and reports a stream without a response message. Node.js 24 and later do not deliver it.
-# See https://github.com/connectrpc/connect-es/pull/1929
-WebSocket Client Unexpected Responses/**/framing/invalid-utf8
