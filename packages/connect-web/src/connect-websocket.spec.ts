@@ -512,6 +512,27 @@ describe("createConnectTransport() over WebSocket", () => {
       });
     }
 
+    // Node.js 22 delivers a message it has buffered after it failed the
+    // connection. An S message among them must not end the call.
+    it("should ignore a message that arrives after the connection failed", async (t) => {
+      const fake = installFakeWebSocket(t);
+      const transport = createConnectTransport({ baseUrl });
+
+      const call = callStream(transport, clientStream);
+      const server = await fake.connection;
+      server.accept();
+      server.send("M[]");
+      server.fail();
+      server.send("S{}");
+      server.close(1006);
+
+      const response = await call;
+      await assert.rejects(
+        readAll(response.message),
+        connectError(Code.Unavailable, /closed with code 1006/),
+      );
+    });
+
     it("should reject the call if the connection closes before the response header", async (t) => {
       installFakeWebSocket(t, { messages: [], closeCode: 1000 });
       const transport = createConnectTransport({ baseUrl });

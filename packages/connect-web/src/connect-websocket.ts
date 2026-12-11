@@ -179,10 +179,21 @@ async function openWebSocketStream<
       resolve(event.code);
     });
   });
+  // Once the connection has failed, the close event that follows is the
+  // outcome of the call. A runtime must not deliver a message after that, but
+  // Node.js 22 does, if it has one buffered: we ignore it.
+  let failed = false;
+  socket.addEventListener("error", () => {
+    failed = true;
+    messageQueue.end();
+  });
   // After the S message of the server, we must not send anything but a Close
   // frame: see the Connect protocol, "Message Ordering and Cardinality".
   let serverEnded = false;
   socket.addEventListener("message", (event) => {
+    if (failed) {
+      return;
+    }
     // "S" is the marker of the S message, which is always a text frame. See
     // deserializeMessage().
     serverEnded ||= typeof event.data === "string" && event.data[0] === "S";
