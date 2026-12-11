@@ -81,6 +81,19 @@ export function setTrailerStatus(
 }
 
 /**
+ * Decodes a percent-encoded grpc-message, or returns it as-is if invalid.
+ *
+ * @private Internal code, does not follow semantic versioning.
+ */
+export function decodeGrpcMessage(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+/**
  * Find an error status in the given Headers object, which can be either
  * a trailer, or a header (as allowed for so-called trailers-only responses).
  * The field "grpc-status-details-bin" is inspected, and if not present,
@@ -124,7 +137,7 @@ export function findTrailerError(
     let error: ConnectError;
     if (code in Code) {
       error = new ConnectError(
-        decodeURIComponent(headerOrTrailer.get(headerGrpcMessage) ?? ""),
+        decodeGrpcMessage(headerOrTrailer.get(headerGrpcMessage) ?? ""),
         code,
         headerOrTrailer,
       );
