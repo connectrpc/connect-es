@@ -1,0 +1,9 @@
+# The Connect server rejects Content-Type parameters other than charset=utf-8.
+Connect JSON Content-Type Parameter Requests/**/charset-utf-8-quoted
+Connect JSON Content-Type Parameter Requests/**/charset-utf-8-with-unknown-parameter
+Connect JSON Content-Type Parameter Requests/**/unknown-parameter
+Connect JSON Content-Type Parameter Requests/**/unknown-parameter-then-charset-utf-8
+Connect Proto Content-Type Parameter Requests/**
+# The Connect server runs the handler for a zero timeout instead of failing.
+Connect Timeout Format Requests/**/zero
+Connect GET Timeout Format Requests/**/zero

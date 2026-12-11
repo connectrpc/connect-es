@@ -38,7 +38,7 @@ main();
  * so most of the request can be ignored. The exception is the message receive
  * limit: the script "conformance:server" sets it at deploy time to the fixed
  * value the runner requests, see
- * https://github.com/connectrpc/conformance/blob/v1.0.7/internal/app/connectconformance/test_case_library.go#L40
+ * https://github.com/connectrpc/conformance/blob/v1.0.8/internal/app/connectconformance/test_case_library.go#L40
  */
 function main() {
   const req = fromBinary(

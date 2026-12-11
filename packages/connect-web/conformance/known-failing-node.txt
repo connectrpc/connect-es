@@ -1,0 +1,12 @@
+# The Connect client rejects Content-Type parameters other than charset=utf-8.
+Connect JSON Content-Type Parameter Responses/**/charset-utf-8-quoted
+Connect JSON Content-Type Parameter Responses/**/charset-utf-8-with-unknown-parameter
+Connect JSON Content-Type Parameter Responses/**/unknown-parameter
+Connect JSON Content-Type Parameter Responses/**/unknown-parameter-then-charset-utf-8
+Connect Proto Content-Type Parameter Responses/**
+# The Connect client reports an unsupported charset as unknown instead of internal.
+Connect JSON Content-Type Parameter Responses/**/unsupported-charset
+Connect JSON Content-Type Parameter Responses/**/unknown-parameter-then-unsupported-charset
+# The gRPC-Web client fails on a grpc-message with an invalid percent-encoding.
+gRPC-Web Status Message/**/invalid-escape
+gRPC-Web Status Message/**/unescaped-percent
