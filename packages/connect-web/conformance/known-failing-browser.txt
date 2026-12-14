@@ -9,7 +9,3 @@ Connect Proto Content-Type Parameter Responses/**/unknown-parameter
 # See https://github.com/connectrpc/conformance/pull/1191
 Connect JSON Content-Type Parameter Responses/**/unknown-parameter-then-unsupported-charset
 Connect JSON Content-Type Parameter Responses/**/unsupported-charset
-# The client fails to decode a status message with an invalid percent-encoding.
-# See https://github.com/connectrpc/conformance/pull/1178 and https://github.com/connectrpc/connect-es/issues/1903
-gRPC-Web Status Message/**/invalid-escape
-gRPC-Web Status Message/**/unescaped-percent
