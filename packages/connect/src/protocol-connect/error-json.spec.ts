@@ -104,7 +104,7 @@ describe("errorFromJson()", () => {
   it("with invalid code throws fallback", () => {
     const e = errorFromJson(
       {
-        code: "wrong code",
+        code: "constructor",
         message: "Not permitted",
       },
       undefined,

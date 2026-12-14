@@ -24,7 +24,7 @@ import {
   type NodeServerRequest,
   type NodeServerResponse,
 } from "./node-universal-handler.js";
-import { ConnectError } from "@connectrpc/connect";
+import { Code, ConnectError } from "@connectrpc/connect";
 import { getNodeErrorProps } from "./node-error.js";
 import {
   assertByteStreamRequest,
@@ -204,7 +204,7 @@ describe("universalRequestFromNodeRequest()", () => {
       }
       req.destroy();
     }
-    it("should abort request signal with ConnectError and Code.Aborted", async () => {
+    it("should abort request signal with ConnectError and Code.Canceled", async () => {
       await request();
       while (serverRequest?.signal.reason === undefined) {
         await new Promise((r) => setTimeout(r, 1));
@@ -212,7 +212,7 @@ describe("universalRequestFromNodeRequest()", () => {
       assert.ok(serverRequest.signal.reason instanceof ConnectError);
       assert.strictEqual(
         serverRequest.signal.reason.message,
-        "[aborted] aborted",
+        "[canceled] aborted",
       );
     });
     it("should error request body stream with ECONNRESET", async () => {
@@ -442,6 +442,29 @@ describe("universalResponseToNodeResponse()", () => {
         assert.strictEqual(trailerHeaders[trailerKey], trailerValue);
         assert.strictEqual(stream.rstCode, http2.constants.NGHTTP2_NO_ERROR);
       });
+    });
+  });
+
+  describe("with HTTP/1.1 client resetting the connection", () => {
+    let responded: Promise<void> | undefined;
+    const server = useNodeServer(() =>
+      http.createServer((_request, response) => {
+        async function* endlessBody() {
+          for (;;) yield new Uint8Array(64 * 1024);
+        }
+        responded = universalResponseToNodeResponse(
+          { status: 200, header: new Headers(), body: endlessBody() },
+          response,
+        );
+      }),
+    );
+    it("should reject with Code.Canceled", async () => {
+      const request = http.get(server.getUrl());
+      await once(request, "response");
+      request.socket?.resetAndDestroy();
+
+      assert.ok(responded !== undefined);
+      await assert.rejects(responded, { code: Code.Canceled });
     });
   });
 });

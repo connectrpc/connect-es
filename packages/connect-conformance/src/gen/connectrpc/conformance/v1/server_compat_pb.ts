@@ -26,7 +26,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file connectrpc/conformance/v1/server_compat.proto.
  */
 export const file_connectrpc_conformance_v1_server_compat: GenFile = /*@__PURE__*/
-  fileDesc("Ci1jb25uZWN0cnBjL2NvbmZvcm1hbmNlL3YxL3NlcnZlcl9jb21wYXQucHJvdG8SGWNvbm5lY3RycGMuY29uZm9ybWFuY2UudjEijgIKE1NlcnZlckNvbXBhdFJlcXVlc3QSNQoIcHJvdG9jb2wYASABKA4yIy5jb25uZWN0cnBjLmNvbmZvcm1hbmNlLnYxLlByb3RvY29sEjwKDGh0dHBfdmVyc2lvbhgCIAEoDjImLmNvbm5lY3RycGMuY29uZm9ybWFuY2UudjEuSFRUUFZlcnNpb24SDwoHdXNlX3RscxgEIAEoCBIXCg9jbGllbnRfdGxzX2NlcnQYBSABKAwSHQoVbWVzc2FnZV9yZWNlaXZlX2xpbWl0GAYgASgNEjkKDHNlcnZlcl9jcmVkcxgHIAEoCzIjLmNvbm5lY3RycGMuY29uZm9ybWFuY2UudjEuVExTQ3JlZHMiRAoUU2VydmVyQ29tcGF0UmVzcG9uc2USDAoEaG9zdBgBIAEoCRIMCgRwb3J0GAIgASgNEhAKCHBlbV9jZXJ0GAMgASgMYgZwcm90bzM", [file_connectrpc_conformance_v1_config]);
+  fileDesc("Ci1jb25uZWN0cnBjL2NvbmZvcm1hbmNlL3YxL3NlcnZlcl9jb21wYXQucHJvdG8SGWNvbm5lY3RycGMuY29uZm9ybWFuY2UudjEiyAIKE1NlcnZlckNvbXBhdFJlcXVlc3QSNQoIcHJvdG9jb2wYASABKA4yIy5jb25uZWN0cnBjLmNvbmZvcm1hbmNlLnYxLlByb3RvY29sEjwKDGh0dHBfdmVyc2lvbhgCIAEoDjImLmNvbm5lY3RycGMuY29uZm9ybWFuY2UudjEuSFRUUFZlcnNpb24SDwoHdXNlX3RscxgEIAEoCBIXCg9jbGllbnRfdGxzX2NlcnQYBSABKAwSHQoVbWVzc2FnZV9yZWNlaXZlX2xpbWl0GAYgASgNEjkKDHNlcnZlcl9jcmVkcxgHIAEoCzIjLmNvbm5lY3RycGMuY29uZm9ybWFuY2UudjEuVExTQ3JlZHMSFQoNdXNlX3dlYnNvY2tldBgJIAEoCBIhChl3ZWJzb2NrZXRfYWxsb3dlZF9oZWFkZXJzGAggAygJIkQKFFNlcnZlckNvbXBhdFJlc3BvbnNlEgwKBGhvc3QYASABKAkSDAoEcG9ydBgCIAEoDRIQCghwZW1fY2VydBgDIAEoDGIGcHJvdG8z", [file_connectrpc_conformance_v1_config]);
 
 /**
  * Describes one configuration for an RPC server. The server is
@@ -122,6 +122,30 @@ export type ServerCompatRequest = Message<"connectrpc.conformance.v1.ServerCompa
    * @generated from field: connectrpc.conformance.v1.TLSCreds server_creds = 7;
    */
   serverCreds?: TLSCreds | undefined;
+
+  /**
+   * If true, the server must accept WebSocket streaming for the Connect
+   * protocol, with the allow list in websocket_allowed_headers. The server
+   * also receives Connect requests that do not use WebSocket streaming.
+   *
+   * This will always be false unless the config enables WebSocket
+   * streaming, protocol is PROTOCOL_CONNECT, and http_version is
+   * HTTP_VERSION_1.
+   *
+   * @generated from field: bool use_websocket = 9;
+   */
+  useWebsocket: boolean;
+
+  /**
+   * The server must configure its allow list for a client's
+   * Leading-Metadata message with exactly these lower-case header names.
+   * The list may be empty.
+   *
+   * This will always be empty if use_websocket is false.
+   *
+   * @generated from field: repeated string websocket_allowed_headers = 8;
+   */
+  websocketAllowedHeaders: string[];
 };
 
 /**

@@ -1,0 +1,8 @@
+# Cloudflare's gRPC conversion sometimes resets the stream instead of sending trailers when the worker rejects a request body it has not fully read.
+Server Message Size/HTTPVersion:2/Protocol:PROTOCOL_GRPC/Compression:COMPRESSION_IDENTITY/TLS:true/unary/request-exceeds-server-limit
+Server Message Size/HTTPVersion:2/Protocol:PROTOCOL_GRPC/Compression:COMPRESSION_IDENTITY/TLS:true/server-stream/request-exceeds-server-limit
+Server Message Size/HTTPVersion:2/Protocol:PROTOCOL_GRPC/Compression:COMPRESSION_IDENTITY/TLS:true/client-stream/first-request-exceeds-server-limit
+Server Message Size/HTTPVersion:2/Protocol:PROTOCOL_GRPC/Compression:COMPRESSION_IDENTITY/TLS:true/client-stream/subsequent-request-exceeds-server-limit
+Server Message Size/HTTPVersion:2/Protocol:PROTOCOL_GRPC/Compression:COMPRESSION_IDENTITY/TLS:true/bidi-stream/half-duplex/first-request-exceeds-server-limit
+Server Message Size/HTTPVersion:2/Protocol:PROTOCOL_GRPC/Compression:COMPRESSION_IDENTITY/TLS:true/bidi-stream/half-duplex/subsequent-request-exceeds-server-limit
+Server Message Size/HTTPVersion:2/Protocol:PROTOCOL_GRPC/Compression:COMPRESSION_IDENTITY/TLS:true/bidi-stream/full-duplex/first-request-exceeds-server-limit
