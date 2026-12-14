@@ -984,4 +984,35 @@ describe("universal node http client", () => {
       });
     });
   });
+  describe("with a signal aborting with Code.DeadlineExceeded", () => {
+    describe("over http/2", () => {
+      let requestReceived: Promise<void>;
+      let serverReceivedRstCode: Promise<number>;
+      const server = useNodeServer(() => {
+        const h2Server = http2.createServer().on("stream", (stream) => {
+          serverReceivedRstCode = once(stream, "close").then(
+            () => stream.rstCode,
+          );
+        });
+        requestReceived = once(h2Server, "stream").then(() => undefined);
+        return h2Server;
+      });
+      it("should send RST_STREAM with code CANCEL", async () => {
+        const ac = new AbortController();
+        const response = server.getClient()({
+          url: server.getUrl(),
+          method: "POST",
+          header: new Headers(),
+          signal: ac.signal,
+        });
+        await requestReceived;
+        ac.abort(new ConnectError("timed out", Code.DeadlineExceeded));
+        await assert.rejects(response, { code: Code.DeadlineExceeded });
+        assert.strictEqual(
+          await serverReceivedRstCode,
+          http2.constants.NGHTTP2_CANCEL,
+        );
+      });
+    });
+  });
 });
