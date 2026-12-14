@@ -25,6 +25,7 @@ import { createAsyncIterable, encodeEnvelope } from "../protocol/index.js";
 import { ConnectError } from "../connect-error.js";
 import { Code } from "../code.js";
 import { trailerFlag, trailerSerialize } from "./trailer.js";
+import { grpcStatusOk } from "../protocol-grpc/trailer-status.js";
 import { createServiceDesc } from "../descriptor-helper.spec.js";
 import { Int32ValueSchema, StringValueSchema } from "@bufbuild/protobuf/wkt";
 import type { StringValue } from "@bufbuild/protobuf/wkt";
@@ -147,6 +148,85 @@ describe("gRPC-web transport", () => {
       );
       assert.strictEqual(messagesReceived.length, 1);
       assert.ok(httpRequestAborted);
+    });
+  });
+  describe("against server sending the status in headers and an empty trailer in the body", () => {
+    /**
+     * Creates a transport whose server sends the status in a header and an empty trailer.
+     */
+    function createTrailersOnlyTransport(grpcStatus: string) {
+      return createTransport({
+        httpClient: async () => ({
+          status: 200,
+          header: new Headers({
+            "Content-Type": "application/grpc-web+proto",
+            "grpc-status": grpcStatus,
+          }),
+          body: createAsyncIterable([
+            encodeEnvelope(trailerFlag, new Uint8Array()),
+          ]),
+          trailer: new Headers(),
+        }),
+        ...defaultOptions,
+      });
+    }
+    it("should reject unary with OK status for the missing message", async () => {
+      const transport = createTrailersOnlyTransport(grpcStatusOk);
+      await assert.rejects(
+        transport.unary(
+          TestService.method.unary,
+          undefined,
+          undefined,
+          undefined,
+          {},
+        ),
+        { code: Code.Unknown },
+      );
+    });
+    it("should reject unary with the header error status", async () => {
+      const transport = createTrailersOnlyTransport(
+        Code.InvalidArgument.toString(),
+      );
+      await assert.rejects(
+        transport.unary(
+          TestService.method.unary,
+          undefined,
+          undefined,
+          undefined,
+          {},
+        ),
+        { code: Code.InvalidArgument },
+      );
+    });
+    it("should end server-streaming with OK status without messages", async () => {
+      const transport = createTrailersOnlyTransport(grpcStatusOk);
+      const res = await transport.stream(
+        TestService.method.server,
+        undefined,
+        undefined,
+        undefined,
+        createAsyncIterable([]),
+      );
+      const messagesReceived: StringValue[] = [];
+      for await (const m of res.message) {
+        messagesReceived.push(m);
+      }
+      assert.deepStrictEqual(messagesReceived, []);
+    });
+    it("should reject server-streaming with the header error status", async () => {
+      const transport = createTrailersOnlyTransport(
+        Code.InvalidArgument.toString(),
+      );
+      await assert.rejects(
+        transport.stream(
+          TestService.method.server,
+          undefined,
+          undefined,
+          undefined,
+          createAsyncIterable([]),
+        ),
+        { code: Code.InvalidArgument },
+      );
     });
   });
 });

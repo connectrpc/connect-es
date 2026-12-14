@@ -2,5 +2,5 @@
 version: v2
 deps:
   - name: buf.build/connectrpc/conformance
-    commit: 33fdffe4ab5f4dafac98ce6323cba37d
-    digest: b5:d50a376b4832be500955bcc34c777ee0e78a956b540274432b1c342d8c7c280f118a8288fd02675035351ea2f63c7155cd73c88d0cb6ddb881735a69d7ea6583
+    commit: 99255a7c45f34032b480dba2cbf4c23a
+    digest: b5:123adbe137a8fe92dbef20a2f740f0f22482b1569d95c9b18ae549e1ce00d694bbd7fd3ab7beea630efd02c7116db4c96029afe8117d4530a7785c953dda6dd3

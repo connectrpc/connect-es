@@ -222,7 +222,9 @@ async function bidiStream(
         }
         const next = await responseIterator.next();
         if (next.done === true) {
-          continue;
+          // The server ended the stream. Another request message cannot be
+          // written.
+          break;
         }
         result.payloads.push(next.value.payload ?? emptyPayload);
         if (result.payloads.length === cancelTiming.afterNumResponses) {

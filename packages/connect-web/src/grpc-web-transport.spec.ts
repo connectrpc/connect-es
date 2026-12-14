@@ -14,39 +14,127 @@
 
 import { describe, it } from "node:test";
 import * as assert from "node:assert";
-import { createClient } from "@connectrpc/connect";
+import { Code } from "@connectrpc/connect";
 import { ConformanceService } from "@connectrpc/connect-conformance";
+import {
+  createAsyncIterable,
+  encodeEnvelope,
+} from "@connectrpc/connect/protocol";
+import {
+  grpcStatusOk,
+  trailerFlag,
+} from "@connectrpc/connect/protocol-grpc-web";
 import { createGrpcWebTransport } from "./grpc-web-transport.js";
 
-describe("gRPC-web transport", () => {
-  it("should provide trailers of a trailers-only server-streaming response", async () => {
-    const transport = createGrpcWebTransport({
+describe("gRPC-web transport against server sending the status in headers and an empty trailer in the body", () => {
+  /**
+   * Creates a transport whose server sends the status in a header and an empty trailer.
+   */
+  function createTransport(grpcStatus: string) {
+    return createGrpcWebTransport({
       baseUrl: "https://example.com",
-      fetch: () =>
-        Promise.resolve(
-          new Response(new Uint8Array(), {
+      fetch: async () =>
+        new Response(encodeEnvelope(trailerFlag, new Uint8Array()), {
+          headers: {
+            "Content-Type": "application/grpc-web+proto",
+            "grpc-status": grpcStatus,
+          },
+        }),
+    });
+  }
+
+  it("should reject unary with OK status for the missing message", async () => {
+    const transport = createTransport(grpcStatusOk);
+    await assert.rejects(
+      transport.unary(
+        ConformanceService.method.unary,
+        undefined,
+        undefined,
+        undefined,
+        {},
+      ),
+      { code: Code.Unknown },
+    );
+  });
+
+  it("should reject unary with the header error status", async () => {
+    const transport = createTransport(Code.InvalidArgument.toString());
+    await assert.rejects(
+      transport.unary(
+        ConformanceService.method.unary,
+        undefined,
+        undefined,
+        undefined,
+        {},
+      ),
+      { code: Code.InvalidArgument },
+    );
+  });
+
+  it("should end server-streaming with OK status without messages", async () => {
+    const transport = createTransport(grpcStatusOk);
+    const response = await transport.stream(
+      ConformanceService.method.serverStream,
+      undefined,
+      undefined,
+      undefined,
+      createAsyncIterable([{}]),
+    );
+    const messages: unknown[] = [];
+    for await (const message of response.message) {
+      messages.push(message);
+    }
+    assert.deepStrictEqual(messages, []);
+  });
+
+  it("should reject server-streaming with the header error status", async () => {
+    const transport = createTransport(Code.InvalidArgument.toString());
+    await assert.rejects(
+      transport.stream(
+        ConformanceService.method.serverStream,
+        undefined,
+        undefined,
+        undefined,
+        createAsyncIterable([{}]),
+      ),
+      { code: Code.InvalidArgument },
+    );
+  });
+});
+
+describe("gRPC-web transport against server sending a trailers-only server-streaming response", () => {
+  for (const { name, body } of [
+    { name: "an empty body", body: new Uint8Array() },
+    {
+      name: "an empty trailer in the body",
+      body: encodeEnvelope(trailerFlag, new Uint8Array()),
+    },
+  ]) {
+    it(`should provide the headers as trailers with ${name}`, async () => {
+      const transport = createGrpcWebTransport({
+        baseUrl: "https://example.com",
+        fetch: async () =>
+          new Response(body, {
             headers: {
               "Content-Type": "application/grpc-web+proto",
-              "Grpc-Status": "0",
+              "Grpc-Status": grpcStatusOk,
               "X-Custom": "foo",
             },
           }),
-        ),
+      });
+      const response = await transport.stream(
+        ConformanceService.method.serverStream,
+        undefined,
+        undefined,
+        undefined,
+        createAsyncIterable([{}]),
+      );
+      for await (const _ of response.message) {
+        assert.fail("expected no response messages");
+      }
+      assert.strictEqual(response.trailer.get("grpc-status"), grpcStatusOk);
+      assert.strictEqual(response.trailer.get("x-custom"), "foo");
+      assert.strictEqual(response.trailer.has("content-type"), false);
     });
-    const client = createClient(ConformanceService, transport);
-    let trailer: Headers | undefined;
-    for await (const _ of client.serverStream(
-      {},
-      {
-        onTrailer: (t) => {
-          trailer = t;
-        },
-      },
-    )) {
-      assert.fail("expected no response messages");
-    }
-    assert.strictEqual(trailer?.get("grpc-status"), "0");
-    assert.strictEqual(trailer?.get("x-custom"), "foo");
-    assert.strictEqual(trailer?.has("content-type"), false);
-  });
+  }
 });

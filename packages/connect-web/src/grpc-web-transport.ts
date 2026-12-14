@@ -50,7 +50,6 @@ import {
   validateResponse,
   validateTrailer,
 } from "@connectrpc/connect/protocol-grpc-web";
-import { assertFetchApi } from "./assert-fetch-api.js";
 
 /**
  * Options used to configure the gRPC-web transport.
@@ -74,8 +73,9 @@ export interface GrpcWebTransportOptions {
   baseUrl: string;
 
   /**
-   * By default, clients use the binary format for gRPC-web, because
-   * not all gRPC-web implementations support JSON.
+   * Uses the Protobuf binary format instead of JSON.
+   * Enabled by default, because not all gRPC-web implementations
+   * support JSON.
    */
   useBinaryFormat?: boolean;
 
@@ -225,6 +225,9 @@ export function createGrpcWebTransport(
           }
           validateTrailer(trailer, response.headers);
           if (message === undefined) {
+            // Some implementations append an empty trailer to a trailers-only error.
+            // See https://github.com/traefik/traefik/issues/13842
+            if (headerError !== undefined) throw headerError;
             throw new ConnectError(
               "missing message",
               trailer.has(headerGrpcStatus) ? Code.Unimplemented : Code.Unknown,
@@ -265,22 +268,6 @@ export function createGrpcWebTransport(
         signal: AbortSignal,
       ) {
         const reader = createEnvelopeReadableStream(body).getReader();
-        if (foundStatus) {
-          // A grpc-status: 0 response header was present. This is a "trailers-only"
-          // response (a response without a body and no trailers).
-          //
-          // The spec seems to disallow a trailers-only response for status 0 - we are
-          // lenient and only verify that the body is empty.
-          //
-          // > [...] Trailers-Only is permitted for calls that produce an immediate error.
-          // See https://github.com/grpc/grpc/blob/master/doc/PROTOCOL-HTTP2.md
-          if (!(await reader.read()).done) {
-            throw "extra data for trailers-only";
-          }
-          header.forEach((value, key) => trailerTarget.append(key, value));
-          trailerTarget.delete(headerContentType);
-          return;
-        }
         let trailerReceived = false;
         for (;;) {
           const result = await reader.read();
@@ -288,7 +275,24 @@ export function createGrpcWebTransport(
             break;
           }
           const { flags, data } = result.value;
-          if ((flags & trailerFlag) === trailerFlag) {
+          const isTrailer = (flags & trailerFlag) === trailerFlag;
+          // If a grpc-status: 0 response header was present, this is a "trailers-only"
+          // response (a response without a body and no trailers).
+          //
+          // The spec seems to disallow a trailers-only response for status 0 - we are
+          // lenient and only verify that the body is empty, or holds one empty trailer
+          // frame, which some implementations append.
+          //
+          // > [...] Trailers-Only is permitted for calls that produce an immediate error.
+          // See https://github.com/grpc/grpc/blob/master/doc/PROTOCOL-HTTP2.md
+          // See https://github.com/traefik/traefik/issues/13842
+          if (
+            foundStatus &&
+            !(isTrailer && trailerParse(data).keys().next().done === true)
+          ) {
+            throw "extra data for trailers-only";
+          }
+          if (isTrailer) {
             if (trailerReceived) {
               throw "extra trailer";
             }
@@ -303,7 +307,11 @@ export function createGrpcWebTransport(
           }
           yield parse(data);
         }
-        if (!trailerReceived) {
+        if (foundStatus) {
+          header.forEach((value, key) => trailerTarget.append(key, value));
+          trailerTarget.delete(headerContentType);
+        }
+        if (!foundStatus && !trailerReceived) {
           throw "missing trailer";
         }
       }
@@ -377,4 +385,17 @@ export function createGrpcWebTransport(
       });
     },
   };
+}
+
+/**
+ * Asserts that the fetch API is available.
+ */
+function assertFetchApi(): void {
+  try {
+    new Headers();
+  } catch (_) {
+    throw new Error(
+      "connect-web requires the fetch API. Are you running on an old version of Node.js?",
+    );
+  }
 }

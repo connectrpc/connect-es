@@ -176,6 +176,9 @@ export function createTransport(opt: CommonTransportOptions): Transport {
           }
           validateTrailer(trailer, uRes.header);
           if (message === undefined) {
+            // Some implementations append an empty trailer to a trailers-only error.
+            // See https://github.com/traefik/traefik/issues/13842
+            if (headerError != undefined) throw headerError;
             throw new ConnectError(
               "protocol error: missing output message for unary method",
               trailer.has(headerGrpcStatus) ? Code.Unimplemented : Code.Unknown,
@@ -281,30 +284,27 @@ export function createTransport(opt: CommonTransportOptions): Transport {
                 createTrailerSerialization(),
               ),
               async function* (iterable) {
-                if (foundStatus) {
-                  // A grpc-status: 0 response header was present. This is a "trailers-only"
+                let trailerReceived = false;
+                for await (const chunk of iterable) {
+                  // If a grpc-status: 0 response header was present, this is a "trailers-only"
                   // response (a response without a body and no trailers).
                   //
                   // The spec seems to disallow a trailers-only response for status 0 - we are
-                  // lenient and only verify that the body is empty.
+                  // lenient and only verify that the body is empty, or holds one empty trailer
+                  // frame, which some implementations append.
                   //
                   // > [...] Trailers-Only is permitted for calls that produce an immediate error.
                   // See https://github.com/grpc/grpc/blob/master/doc/PROTOCOL-HTTP2.md
-                  const r = await iterable[Symbol.asyncIterator]().next();
-                  if (r.done !== true) {
+                  // See https://github.com/traefik/traefik/issues/13842
+                  if (
+                    foundStatus &&
+                    !(chunk.end && chunk.value.keys().next().done === true)
+                  ) {
                     throw new ConnectError(
                       "protocol error: extra data for trailers-only",
                       Code.InvalidArgument,
                     );
                   }
-                  uRes.header.forEach((value, key) =>
-                    res.trailer.append(key, value),
-                  );
-                  res.trailer.delete(headerContentType);
-                  return;
-                }
-                let trailerReceived = false;
-                for await (const chunk of iterable) {
                   if (chunk.end) {
                     if (trailerReceived) {
                       throw new ConnectError(
@@ -326,6 +326,13 @@ export function createTransport(opt: CommonTransportOptions): Transport {
                     );
                   }
                   yield chunk.value;
+                }
+                if (foundStatus) {
+                  uRes.header.forEach((value, key) =>
+                    res.trailer.append(key, value),
+                  );
+                  res.trailer.delete(headerContentType);
+                  return;
                 }
                 if (!trailerReceived) {
                   throw new ConnectError(
