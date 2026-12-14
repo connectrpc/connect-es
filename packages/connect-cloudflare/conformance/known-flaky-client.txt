@@ -1,0 +1,2 @@
+# Cloudflare's gRPC conversion appends the trailer right after the truncated message. When that arrives in one chunk with the first message, the client fails on the trailer bytes before it delivers the first message.
+gRPC Unexpected Responses/HTTPVersion:2/TLS:true/server-stream/incomplete-message

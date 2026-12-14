@@ -439,7 +439,7 @@ async function sinkRequest(
               return;
             }
             if (it.throw !== undefined) {
-              it.throw(connectErrorFromNodeReason(e)).catch(() => {
+              it.throw(connectErrorFromNodeReason(e, "client")).catch(() => {
                 //
               });
             }
@@ -514,7 +514,7 @@ function createSentinel(signal?: AbortSignal): Sentinel {
       closedError =
         error instanceof ConnectError
           ? error
-          : connectErrorFromNodeReason(error);
+          : connectErrorFromNodeReason(error, "client");
       rejectRace?.(closedError);
       for (const onRejected of onErrorListeners) {
         onRejected(closedError);

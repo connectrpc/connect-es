@@ -24,8 +24,8 @@ import {
   createGrpcTransport,
   createGrpcWebTransport,
 } from "@connectrpc/connect-node";
-import { createClient } from "@connectrpc/connect";
-import type { Transport } from "@connectrpc/connect";
+import { ConnectError, createClient } from "@connectrpc/connect";
+import type { Interceptor, Transport } from "@connectrpc/connect";
 import { InvokeService } from "./gen/invoke/v1/invoke_pb.js";
 import { parseArgs } from "node:util";
 import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
@@ -51,7 +51,23 @@ void main();
 async function main() {
   // biome-ignore lint/complexity/useLiteralKeys: prefer this to be recognizable as a dict
   const workerUrl = `https://${process.env["CLOUDFLARE_WORKERS_CLIENT_HOST"]}/`;
-  const transportOptions = { baseUrl: workerUrl, httpVersion: "2" } as const;
+  // Retries once on connection reset, since the Worker connection resets for unknown reasons.
+  const retryOnConnectionReset: Interceptor = (next) => async (req) => {
+    try {
+      return await next(req);
+    } catch (e) {
+      if (!isConnectionReset(e)) {
+        throw e;
+      }
+      console.error("retrying call after connection reset");
+      return await next(req);
+    }
+  };
+  const transportOptions = {
+    baseUrl: workerUrl,
+    httpVersion: "2" as const,
+    interceptors: [retryOnConnectionReset],
+  };
   let transport: Transport;
   switch (flags.protocol) {
     case "connect":
@@ -89,4 +105,16 @@ async function main() {
       writeSizeDelimitedBuffer(toBinary(ClientCompatResponseSchema, res)),
     );
   }
+}
+
+/**
+ * Reports whether the error was caused by a connection reset.
+ */
+function isConnectionReset(error: unknown): boolean {
+  return (
+    error instanceof ConnectError &&
+    error.cause instanceof Error &&
+    "code" in error.cause &&
+    error.cause.code === "ECONNRESET"
+  );
 }

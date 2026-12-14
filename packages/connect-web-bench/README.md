@@ -15,10 +15,10 @@ usually do. We repeat this for an increasing number of RPCs.
 
 | code generator | RPCs | bundle size |  minified | compressed |
 | -------------- | ---: | ----------: | --------: | ---------: |
-| Connect-ES     |    1 |   330,570 b | 197,634 b |   40,600 b |
-| Connect-ES     |    4 |   334,822 b | 200,733 b |   41,457 b |
-| Connect-ES     |    8 |   339,685 b | 205,162 b |   42,396 b |
-| Connect-ES     |   16 |   348,813 b | 212,785 b |   43,824 b |
+| Connect-ES     |    1 |   349,871 b | 207,248 b |   43,168 b |
+| Connect-ES     |    4 |   354,123 b | 210,348 b |   43,897 b |
+| Connect-ES     |    8 |   358,986 b | 214,777 b |   44,885 b |
+| Connect-ES     |   16 |   368,114 b | 222,402 b |   46,372 b |
 | gRPC-Web       |    1 | 1,088,277 b | 721,565 b |   70,927 b |
 | gRPC-Web       |    4 | 1,139,666 b | 752,859 b |   73,266 b |
 | gRPC-Web       |    8 | 1,215,077 b | 800,383 b |   75,677 b |
