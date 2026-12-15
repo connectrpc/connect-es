@@ -19,6 +19,7 @@ import type {
   JsonWriteOptions,
 } from "@bufbuild/protobuf";
 import type { Interceptor, Transport } from "@connectrpc/connect";
+import { resolveTimeoutMs } from "@connectrpc/connect/protocol";
 import { fetchStream, fetchUnary } from "./connect-fetch.js";
 import { webSocketStream } from "./connect-websocket.js";
 
@@ -116,7 +117,7 @@ export function createConnectTransport(
         options,
         method,
         signal,
-        resolveTimeoutMs(options, timeoutMs),
+        resolveTimeoutMs(timeoutMs, options.defaultTimeoutMs),
         header,
         message,
         contextValues,
@@ -129,7 +130,7 @@ export function createConnectTransport(
           options,
           method,
           signal,
-          resolveTimeoutMs(options, timeoutMs),
+          resolveTimeoutMs(timeoutMs, options.defaultTimeoutMs),
           header,
           input,
           contextValues,
@@ -139,26 +140,11 @@ export function createConnectTransport(
         options,
         method,
         signal,
-        resolveTimeoutMs(options, timeoutMs),
+        resolveTimeoutMs(timeoutMs, options.defaultTimeoutMs),
         header,
         input,
         contextValues,
       );
     },
   };
-}
-
-/**
- * Returns the timeout for a call: the timeout of the call if it is given,
- * or the default of the transport. A call timeout of zero or less disables
- * the timeout.
- */
-function resolveTimeoutMs(
-  options: ConnectTransportOptions,
-  timeoutMs: number | undefined,
-): number | undefined {
-  if (timeoutMs === undefined) {
-    return options.defaultTimeoutMs;
-  }
-  return timeoutMs <= 0 ? undefined : timeoutMs;
 }
