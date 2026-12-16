@@ -25,10 +25,7 @@ import {
   nodeHeaderToWebHeader,
   webHeaderToNodeHeaders,
 } from "./node-universal-header.js";
-import {
-  connectErrorFromH2ResetCode,
-  connectErrorFromNodeReason,
-} from "./node-error.js";
+import { connectErrorFromNodeReason } from "./node-error.js";
 import type { ContextValues } from "@connectrpc/connect";
 
 /**
@@ -127,13 +124,17 @@ export function universalRequestFromNodeRequest(
         }) as AsyncIterable<Uint8Array>);
   const abortController = new AbortController();
   if ("stream" in nodeRequest) {
-    // HTTP/2 has error codes we want to honor
+    // A stream that closes before the response ends means the client is gone.
     nodeRequest.once("close", () => {
-      const err = connectErrorFromH2ResetCode(nodeRequest.stream.rstCode);
-      if (err !== undefined) {
-        abortController.abort(err);
-      } else {
+      if (nodeResponse?.writableEnded === true) {
         abortController.abort();
+      } else {
+        abortController.abort(
+          new ConnectError(
+            "http/2 stream closed before the response was sent",
+            Code.Canceled,
+          ),
+        );
       }
     });
   } else {
