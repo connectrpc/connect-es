@@ -285,16 +285,10 @@ function h2Request(
   sm.request(method, requestUrl.pathname + requestUrl.search, headers, {}).then(
     (stream) => {
       const session = stream.session;
-      sentinel.onError((reason) => {
-        // Node.js http2 streams that are aborted via an AbortSignal close with
-        // an RST_STREAM with code INTERNAL_ERROR.
-        // To comply with the mapping between gRPC and HTTP/2 codes, we need to
-        // close with code CANCEL.
+      sentinel.onError(() => {
+        // A client that gives up on a call resets with CANCEL, whatever the cause.
         // See https://github.com/grpc/grpc/blob/master/doc/PROTOCOL-HTTP2.md#errors
-        // See https://www.rfc-editor.org/rfc/rfc7540#section-7
-        const rstCode =
-          reason.code == Code.Canceled ? H2Code.CANCEL : H2Code.INTERNAL_ERROR;
-        stream.close(rstCode);
+        stream.close(H2Code.CANCEL);
         // The call can fail on a healthy stream, leaving the body unread.
         // Node.js won't destroy a client stream closed with NO_ERROR until its
         // pending data is read, so we destroy it ourselves.
