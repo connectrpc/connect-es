@@ -314,8 +314,9 @@ function write(stream: stream.Writable, data: Uint8Array): Promise<void> {
     }
 
     stream.once("error", error);
-
+    stream.once("close", close);
     stream.once("drain", drain);
+
     // flushed == false: the stream wishes for the calling code to wait for
     // the 'drain' event to be emitted before continuing to write additional
     // data.
@@ -340,12 +341,24 @@ function write(stream: stream.Writable, data: Uint8Array): Promise<void> {
 
     function error(err: Error) {
       stream.off("error", error);
+      stream.off("close", close);
       stream.off("drain", drain);
       reject(err);
     }
 
+    // A response can close without "error" or "drain", e.g. on HTTP/2 CANCEL.
+    function close() {
+      error(
+        new ConnectError(
+          "connection closed before the response was sent",
+          Code.Canceled,
+        ),
+      );
+    }
+
     function drain() {
       stream.off("error", error);
+      stream.off("close", close);
       stream.off("drain", drain);
       resolve();
     }
