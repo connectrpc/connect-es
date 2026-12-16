@@ -38,6 +38,7 @@ import {
   createEnvelopeReadableStream,
   createMethodUrl,
   encodeEnvelope,
+  resolveTimeoutMs,
   runStreamingCall,
   runUnaryCall,
 } from "@connectrpc/connect/protocol";
@@ -144,12 +145,7 @@ export function createGrpcWebTransport(
         options.jsonOptions,
         options.binaryOptions,
       );
-      timeoutMs =
-        timeoutMs === undefined
-          ? options.defaultTimeoutMs
-          : timeoutMs <= 0
-            ? undefined
-            : timeoutMs;
+      timeoutMs = resolveTimeoutMs(timeoutMs, options.defaultTimeoutMs);
       return await runUnaryCall<I, O>({
         interceptors: options.interceptors,
         signal,
@@ -323,12 +319,7 @@ export function createGrpcWebTransport(
         }
         return encodeEnvelope(0, serialize(r.value));
       }
-      timeoutMs =
-        timeoutMs === undefined
-          ? options.defaultTimeoutMs
-          : timeoutMs <= 0
-            ? undefined
-            : timeoutMs;
+      timeoutMs = resolveTimeoutMs(timeoutMs, options.defaultTimeoutMs);
       return runStreamingCall<I, O>({
         interceptors: options.interceptors,
         signal,
