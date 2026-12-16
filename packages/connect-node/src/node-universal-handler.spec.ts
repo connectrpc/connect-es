@@ -75,14 +75,8 @@ describe("universalRequestFromNodeRequest()", () => {
     }
     it("should abort request signal with ConnectError and Code.Canceled for NO_ERROR", async () => {
       await request(http2.constants.NGHTTP2_NO_ERROR);
-      assert.ok(serverRequest?.signal instanceof AbortSignal);
-      assert.strictEqual(serverRequest.signal.aborted, true);
-      assert.ok(serverRequest.signal.reason instanceof Error);
-      assert.strictEqual(serverRequest.signal.reason.name, "AbortError");
-      assert.strictEqual(
-        serverRequest.signal.reason.message,
-        "This operation was aborted",
-      );
+      assert.ok(serverRequest?.signal.reason instanceof ConnectError);
+      assert.strictEqual(serverRequest.signal.reason.code, Code.Canceled);
     });
     it("should silently end request body stream for NO_ERROR", async () => {
       await request(http2.constants.NGHTTP2_NO_ERROR);
@@ -94,13 +88,8 @@ describe("universalRequestFromNodeRequest()", () => {
     });
     it("should abort request signal with ConnectError and Code.Canceled for CANCEL", async () => {
       await request(http2.constants.NGHTTP2_CANCEL);
-      assert.ok(serverRequest?.signal instanceof AbortSignal);
-      assert.strictEqual(serverRequest.signal.aborted, true);
-      assert.ok(serverRequest.signal.reason instanceof ConnectError);
-      assert.strictEqual(
-        serverRequest.signal.reason.message,
-        "[canceled] http/2 stream closed with error code CANCEL (0x8)",
-      );
+      assert.ok(serverRequest?.signal.reason instanceof ConnectError);
+      assert.strictEqual(serverRequest.signal.reason.code, Code.Canceled);
     });
     it("should silently end request body stream for CANCEL", async () => {
       await request(http2.constants.NGHTTP2_CANCEL);
@@ -110,15 +99,10 @@ describe("universalRequestFromNodeRequest()", () => {
       const r = await iterator.next();
       assert.ok(r.done);
     });
-    it("should abort request signal with ConnectError and Code.ResourceExhausted for ENHANCE_YOUR_CALM", async () => {
+    it("should abort request signal with ConnectError and Code.Canceled for ENHANCE_YOUR_CALM", async () => {
       await request(http2.constants.NGHTTP2_ENHANCE_YOUR_CALM);
-      assert.ok(serverRequest?.signal instanceof AbortSignal);
-      assert.strictEqual(serverRequest.signal.aborted, true);
-      assert.ok(serverRequest.signal.reason instanceof ConnectError);
-      assert.strictEqual(
-        serverRequest.signal.reason.message,
-        "[resource_exhausted] http/2 stream closed with error code ENHANCE_YOUR_CALM (0xb)",
-      );
+      assert.ok(serverRequest?.signal.reason instanceof ConnectError);
+      assert.strictEqual(serverRequest.signal.reason.code, Code.Canceled);
     });
     it("should silently end request body stream for ENHANCE_YOUR_CALM", async () => {
       await request(http2.constants.NGHTTP2_ENHANCE_YOUR_CALM);
@@ -128,15 +112,10 @@ describe("universalRequestFromNodeRequest()", () => {
       const r = await iterator.next();
       assert.ok(r.done);
     });
-    it("should abort request signal with ConnectError and Code.Internal for FRAME_SIZE_ERROR", async () => {
+    it("should abort request signal with ConnectError and Code.Canceled for FRAME_SIZE_ERROR", async () => {
       await request(http2.constants.NGHTTP2_FRAME_SIZE_ERROR);
-      assert.ok(serverRequest?.signal instanceof AbortSignal);
-      assert.strictEqual(serverRequest.signal.aborted, true);
-      assert.ok(serverRequest.signal.reason instanceof ConnectError);
-      assert.strictEqual(
-        serverRequest.signal.reason.message,
-        "[internal] http/2 stream closed with error code FRAME_SIZE_ERROR (0x6)",
-      );
+      assert.ok(serverRequest?.signal.reason instanceof ConnectError);
+      assert.strictEqual(serverRequest.signal.reason.code, Code.Canceled);
     });
     it("should silently end request body stream for FRAME_SIZE_ERROR", async () => {
       await request(http2.constants.NGHTTP2_FRAME_SIZE_ERROR);

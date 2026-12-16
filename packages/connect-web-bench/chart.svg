@@ -42,13 +42,13 @@
 <text x="-10" y="294" text-anchor="end">0 KiB</text>
 </g>
 <g transform="translate(110, 20)">
-  <polyline fill="none" stroke="#ffa600" stroke-width="2" points="0,167.746875 140,165.68232421875 280,162.88427734375 420,158.67304687499998">
+  <polyline fill="none" stroke="#ffa600" stroke-width="2" points="0,167.83466796875 140,165.67666015625 280,163.06552734375 420,158.6447265625">
     <title>Connect-ES</title>
   </polyline>
-<circle cx="0" cy="167.746875" r="4" fill="#ffa600"><title>Connect-ES 42.16 KiB for 1 RPCs</title></circle>
-<circle cx="140" cy="165.68232421875" r="4" fill="#ffa600"><title>Connect-ES 42.87 KiB for 4 RPCs</title></circle>
-<circle cx="280" cy="162.88427734375" r="4" fill="#ffa600"><title>Connect-ES 43.83 KiB for 8 RPCs</title></circle>
-<circle cx="420" cy="158.67304687499998" r="4" fill="#ffa600"><title>Connect-ES 45.29 KiB for 16 RPCs</title></circle>
+<circle cx="0" cy="167.83466796875" r="4" fill="#ffa600"><title>Connect-ES 42.13 KiB for 1 RPCs</title></circle>
+<circle cx="140" cy="165.67666015625" r="4" fill="#ffa600"><title>Connect-ES 42.87 KiB for 4 RPCs</title></circle>
+<circle cx="280" cy="163.06552734375" r="4" fill="#ffa600"><title>Connect-ES 43.77 KiB for 8 RPCs</title></circle>
+<circle cx="420" cy="158.6447265625" r="4" fill="#ffa600"><title>Connect-ES 45.29 KiB for 16 RPCs</title></circle>
 </g>
 <g transform="translate(110, 20)">
   <polyline fill="none" stroke="#ff6361" stroke-width="2" points="0,89.13251953125001 140,82.5083984375 280,75.68037109375001 420,64.4966796875">
