@@ -659,12 +659,16 @@ describe("Http2SessionManager", () => {
           "connection state after closing the second request",
         );
 
-        // It is unclear why the first session does not close on the server, while
-        // it does in the test below, where we only close the client stream after
-        // receiving the GOAWAY.
-        // For now, we have to close here so that the test suite does not time out
-        // because of the open connection.
-        await new Promise<void>((resolve) => serverSessions[0].close(resolve));
+        // After sending a GOAWAY with no requests in progress, older Node.js
+        // stops listening and misses the client hanging up, so this session
+        // stays open. Node.js 24.24+ and 26.15+ keep listening and close it
+        // once the client hangs up.
+        const serverSession = serverSessions[0];
+        if (!serverSession.destroyed) {
+          const sessionClosed = once(serverSession, "close");
+          serverSession.close();
+          await sessionClosed;
+        }
 
         sm.abort();
       });
