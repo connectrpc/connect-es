@@ -16,6 +16,7 @@ import type * as http from "node:http";
 import * as http2 from "node:http2";
 import type * as stream from "node:stream";
 import type { JsonValue } from "@bufbuild/protobuf";
+import { Code, ConnectError } from "@connectrpc/connect";
 import type {
   UniversalServerRequest,
   UniversalServerResponse,
