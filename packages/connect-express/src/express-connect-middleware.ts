@@ -23,6 +23,7 @@ import type { UniversalHandler } from "@connectrpc/connect/protocol";
 import {
   compressionBrotli,
   compressionGzip,
+  rejectInvalidNodeRequest,
   universalRequestFromNodeRequest,
   universalResponseToNodeResponse,
 } from "@connectrpc/connect-node";
@@ -84,6 +85,12 @@ export function expressConnectMiddleware(
     const uHandler = paths.get(req.url.split("?", 2)[0]);
     if (!uHandler) {
       return next();
+    }
+    const rejection = rejectInvalidNodeRequest(req);
+    if (rejection !== undefined) {
+      res.writeHead(rejection.status);
+      res.end();
+      return;
     }
     const uReq = universalRequestFromNodeRequest(
       req,
