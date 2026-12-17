@@ -26,6 +26,7 @@ import * as protoGrpc from "@connectrpc/connect/protocol-grpc";
 import {
   compressionBrotli,
   compressionGzip,
+  rejectInvalidNodeRequest,
   universalRequestFromNodeRequest,
   universalResponseToNodeResponse,
 } from "@connectrpc/connect-node";
@@ -112,6 +113,10 @@ export function fastifyConnectPlugin(
       {},
       async function handleFastifyRequest(req, reply) {
         try {
+          const rejection = rejectInvalidNodeRequest(req.raw);
+          if (rejection !== undefined) {
+            return reply.code(rejection.status).send();
+          }
           const uRes = await uHandler(
             universalRequestFromNodeRequest(
               req.raw,

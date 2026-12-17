@@ -22,6 +22,7 @@ import type { UniversalHandler } from "@connectrpc/connect/protocol";
 import {
   compressionBrotli,
   compressionGzip,
+  rejectInvalidNodeRequest,
   universalRequestFromNodeRequest,
   universalResponseToNodeResponse,
 } from "@connectrpc/connect-node";
@@ -109,6 +110,12 @@ export function nextJsApiRouter(options: NextJsApiRouterOptions): ApiRoute {
       return;
     }
     try {
+      const rejection = rejectInvalidNodeRequest(req);
+      if (rejection !== undefined) {
+        res.writeHead(rejection.status);
+        res.end();
+        return;
+      }
       const uRes = await uHandler(
         universalRequestFromNodeRequest(
           req,
