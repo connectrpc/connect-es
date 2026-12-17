@@ -21,6 +21,7 @@ import type {
 import type { UniversalHandler } from "@connectrpc/connect/protocol";
 import { uResponseNotFound } from "@connectrpc/connect/protocol";
 import {
+  rejectInvalidNodeRequest,
   universalRequestFromNodeRequest,
   universalResponseToNodeResponse,
 } from "./node-universal-handler.js";
@@ -92,6 +93,12 @@ export function connectNodeAdapter(
     const uHandler = paths.get(req.url?.split("?", 2)[0] ?? "");
     if (!uHandler) {
       (options.fallback ?? fallback)(req, res);
+      return;
+    }
+    const rejection = rejectInvalidNodeRequest(req);
+    if (rejection !== undefined) {
+      res.writeHead(rejection.status);
+      res.end();
       return;
     }
     const uReq = universalRequestFromNodeRequest(

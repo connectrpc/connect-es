@@ -17,8 +17,10 @@ import * as assert from "node:assert";
 import { useNodeServer } from "./use-node-server-helper.spec.js";
 import * as http2 from "node:http2";
 import * as http from "node:http";
+import * as net from "node:net";
 import { once } from "node:events";
 import {
+  rejectInvalidNodeRequest,
   universalRequestFromNodeRequest,
   universalResponseToNodeResponse,
   type NodeServerRequest,
@@ -33,7 +35,94 @@ import {
 } from "@connectrpc/connect/protocol";
 import type { UniversalServerRequest } from "@connectrpc/connect/protocol";
 
+// Sends the lines of a HTTP/1 request head, and returns the response body.
+async function send(serverUrl: string, ...lines: string[]): Promise<string> {
+  const socket = net.connect(Number(new URL(serverUrl).port));
+  socket.end([...lines, "Connection: close", "", ""].join("\r\n"));
+  const response = Buffer.concat(await socket.toArray()).toString();
+  return response.split("\r\n\r\n")[1];
+}
+
+describe("rejectInvalidNodeRequest()", () => {
+  const server = useNodeServer(() =>
+    http.createServer((request, response) => {
+      response.end(String(rejectInvalidNodeRequest(request)?.status));
+    }),
+  );
+  it("should not reject a request without a Host header", async () => {
+    assert.strictEqual(
+      await send(server.getUrl(), "GET / HTTP/1.0"),
+      "undefined",
+    );
+  });
+  it("should reject only an invalid Host header with HTTP 400", async () => {
+    for (const [host, expected] of [
+      ["example.com:80", "undefined"],
+      ["a b", "400"],
+      ["user@example.com", "400"],
+      ["example.com:99999", "400"],
+      ["example.com/a?b#c", "400"],
+    ]) {
+      assert.strictEqual(
+        await send(server.getUrl(), "GET / HTTP/1.1", `Host: ${host}`),
+        expected,
+      );
+    }
+  });
+});
+
 describe("universalRequestFromNodeRequest()", () => {
+  describe("url", () => {
+    const server = useNodeServer(() =>
+      http.createServer((request, response) => {
+        response.end(
+          universalRequestFromNodeRequest(
+            request,
+            response,
+            undefined,
+            undefined,
+          ).url,
+        );
+      }),
+    );
+    it("should be the Host header and the request target as sent", async () => {
+      assert.strictEqual(
+        await send(
+          server.getUrl(),
+          "GET //a/../b/%2e%2e/c?d=<e> HTTP/1.1",
+          "Host: EXAMPLE.com:80",
+        ),
+        "http://EXAMPLE.com:80//a/../b/%2e%2e/c?d=<e>",
+      );
+    });
+    it("should be the request target in absolute-form", async () => {
+      assert.strictEqual(
+        await send(
+          server.getUrl(),
+          "GET http://example.com/a/../b HTTP/1.1",
+          "Host: localhost",
+        ),
+        "http://example.com/a/../b",
+      );
+    });
+    it("should have a path for the request target in asterisk-form", async () => {
+      assert.strictEqual(
+        await send(server.getUrl(), "OPTIONS * HTTP/1.1", "Host: example.com"),
+        "http://example.com/*",
+      );
+    });
+    it("should have the address of the server without a valid Host header", async () => {
+      const { port } = new URL(server.getUrl());
+      const expected = new RegExp(
+        `^http://(127\\.0\\.0\\.1|\\[[:.\\da-f]+\\]):${port}/a\\?b$`,
+      );
+      assert.match(await send(server.getUrl(), "GET /a?b HTTP/1.0"), expected);
+      assert.match(
+        await send(server.getUrl(), "GET /a?b HTTP/1.1", "Host: a b"),
+        expected,
+      );
+    });
+  });
   describe("with HTTP/2 stream closed with an RST code", () => {
     let serverRequest: UniversalServerRequest | undefined;
     const server = useNodeServer(() => {
