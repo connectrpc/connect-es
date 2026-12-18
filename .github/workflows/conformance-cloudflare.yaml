@@ -25,11 +25,13 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
+          package-manager-cache: false
       - uses: actions/cache@v6
         with:
           path: .turbo
           key: ${{ runner.os }}/cloudflare-conformance/${{ github.sha }}
           restore-keys: ${{ runner.os }}/cloudflare-conformance
+      - run: npm cache clean --force
       - run: npm ci
       - name: conformance:server
         env:
