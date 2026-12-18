@@ -36,11 +36,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { runner: ubuntu-22.04, iterations: 5, shard: gh-1 }
-          - { runner: ubuntu-22.04, iterations: 5, shard: gh-2 }
-          - { runner: ubuntu-22.04, iterations: 5, shard: gh-3 }
-          - { runner: ubuntu-22.04, iterations: 5, shard: gh-4 }
-          - { runner: conformance, iterations: 10, shard: vm }
+          - { runner: ubuntu-22.04, iterations: 25, shard: gh-1 }
+          - { runner: ubuntu-22.04, iterations: 25, shard: gh-2 }
+          - { runner: conformance, iterations: 30, shard: vm }
     name: repeat (${{ matrix.shard }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
@@ -58,6 +56,9 @@ jobs:
         env:
           CLOUDFLARE_WORKERS_SERVER_HOST: ${{ vars.CLOUDFLARE_WORKERS_SERVER_HOST }}
         run: |
+          echo "nproc: $(nproc)"; free -m | head -2
+          curl -s -H 'Metadata-Flavor: Google' http://metadata.google.internal/computeMetadata/v1/instance/machine-type && echo || true
+          vmstat 5 > "$RUNNER_TEMP/vmstat.txt" 2>&1 &
           failed=0
           for i in $(seq ${{ matrix.iterations }}); do
             echo "=== iteration $i $(date -u +%H:%M:%S)"
@@ -71,3 +72,4 @@ jobs:
             grep -E "Total cases|passed," "out-$i.txt"
           done
           echo "=== failed iterations: $failed of ${{ matrix.iterations }}"
+          echo "=== vmstat"; cat "$RUNNER_TEMP/vmstat.txt"
