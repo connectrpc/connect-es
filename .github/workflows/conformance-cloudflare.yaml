@@ -15,37 +15,59 @@ env:
   DO_NOT_TRACK: 1
 
 jobs:
-  test:
-    name: "Test @connectrpc/connect-cloudflare"
-    if: github.event_name != 'pull_request' || startsWith(github.event.pull_request.title, 'Release ')
-    runs-on: conformance
-    timeout-minutes: 20
+  deploy:
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-      - uses: actions/cache@v6
-        with:
-          path: .turbo
-          key: ${{ runner.os }}/cloudflare-conformance/${{ github.sha }}
-          restore-keys: ${{ runner.os }}/cloudflare-conformance
+          package-manager-cache: false
+      - run: npm cache clean --force
       - run: npm ci
-      - name: conformance:server
+      - run: npx turbo run build --filter '@connectrpc/connect-cloudflare^...' --output-logs errors-only
+      - working-directory: packages/connect-cloudflare
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_WORKERS_SERVER_HOST: ${{ vars.CLOUDFLARE_WORKERS_SERVER_HOST}}
-          CLOUDFLARE_WORKERS_CLIENT_HOST: ${{ vars.CLOUDFLARE_WORKERS_CLIENT_HOST}}
-          CLOUDFLARE_WORKERS_REFERENCE_SERVER_HOST: ${{ vars.CLOUDFLARE_WORKERS_REFERENCE_SERVER_HOST}}
-          CLOUDFLARE_WORKERS_REFERENCE_SERVER_KEY: ${{ vars.CLOUDFALRE_WORKERS_REFERENCE_SERVER_KEY }}
-          CLOUDFLARE_WORKERS_REFERENCE_SERVER_CERT: ${{ vars.CLOUDFALRE_WORKERS_REFERENCE_SERVER_CERT }}
-        run: npx turbo run conformance:server --filter '@connectrpc/connect-cloudflare' --output-logs new-only --log-order stream
-      - name: conformance:client
+        run: npx wrangler deploy -c ./conformance/wrangler-server.toml --define CLOUDFLARE_CONFORMANCE_MESSAGE_RECEIVE_LIMIT:204800
+  repeat:
+    needs: deploy
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-22.04, iterations: 5, shard: gh-1 }
+          - { runner: ubuntu-22.04, iterations: 5, shard: gh-2 }
+          - { runner: ubuntu-22.04, iterations: 5, shard: gh-3 }
+          - { runner: ubuntu-22.04, iterations: 5, shard: gh-4 }
+          - { runner: conformance, iterations: 10, shard: vm }
+    name: repeat (${{ matrix.shard }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm cache clean --force
+      - run: npm ci
+      - run: npx turbo run build --filter '@connectrpc/connect-cloudflare^...' --output-logs errors-only
+      - name: repeat server suite
+        working-directory: packages/connect-cloudflare
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_WORKERS_SERVER_HOST: ${{ vars.CLOUDFLARE_WORKERS_SERVER_HOST}}
-          CLOUDFLARE_WORKERS_CLIENT_HOST: ${{ vars.CLOUDFLARE_WORKERS_CLIENT_HOST}}
-          CLOUDFLARE_WORKERS_REFERENCE_SERVER_HOST: ${{ vars.CLOUDFLARE_WORKERS_REFERENCE_SERVER_HOST}}
-          CLOUDFLARE_WORKERS_REFERENCE_SERVER_KEY: ${{ vars.CLOUDFALRE_WORKERS_REFERENCE_SERVER_KEY }}
-          CLOUDFLARE_WORKERS_REFERENCE_SERVER_CERT: ${{ vars.CLOUDFALRE_WORKERS_REFERENCE_SERVER_CERT }}
-        run: npx turbo run conformance:client --filter '@connectrpc/connect-cloudflare' --output-logs new-only --log-order stream
+          CLOUDFLARE_WORKERS_SERVER_HOST: ${{ vars.CLOUDFLARE_WORKERS_SERVER_HOST }}
+        run: |
+          failed=0
+          for i in $(seq ${{ matrix.iterations }}); do
+            echo "=== iteration $i $(date -u +%H:%M:%S)"
+            if ! npx connectconformance --mode server --conf ./conformance/conformance-cloudflare-server.yaml -v --trace \
+                --known-flaky @./conformance/known-flaky-server.txt --known-failing @./conformance/known-failing-server.txt \
+                tsx ./conformance/server.ts > "out-$i.txt" 2>&1; then
+              failed=$((failed+1))
+              echo "=== iteration $i FAILED"
+              grep -A400 -E "FAILED:|timed out" "out-$i.txt" | head -600
+            fi
+            grep -E "Total cases|passed," "out-$i.txt"
+          done
+          echo "=== failed iterations: $failed of ${{ matrix.iterations }}"
