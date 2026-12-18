@@ -1,3 +1,6 @@
 name = "conformance-client"
 main = "client-worker.ts"
 compatibility_date = "2026-08-25"
+
+[observability]
+enabled = true
