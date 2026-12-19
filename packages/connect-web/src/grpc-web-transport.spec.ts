@@ -101,3 +101,40 @@ describe("gRPC-web transport against server sending the status in headers and an
     );
   });
 });
+
+describe("gRPC-web transport against server sending a trailers-only server-streaming response", () => {
+  for (const { name, body } of [
+    { name: "an empty body", body: new Uint8Array() },
+    {
+      name: "an empty trailer in the body",
+      body: encodeEnvelope(trailerFlag, new Uint8Array()),
+    },
+  ]) {
+    it(`should provide the headers as trailers with ${name}`, async () => {
+      const transport = createGrpcWebTransport({
+        baseUrl: "https://example.com",
+        fetch: async () =>
+          new Response(body, {
+            headers: {
+              "Content-Type": "application/grpc-web+proto",
+              "Grpc-Status": grpcStatusOk,
+              "X-Custom": "foo",
+            },
+          }),
+      });
+      const response = await transport.stream(
+        ConformanceService.method.serverStream,
+        undefined,
+        undefined,
+        undefined,
+        createAsyncIterable([{}]),
+      );
+      for await (const _ of response.message) {
+        assert.fail("expected no response messages");
+      }
+      assert.strictEqual(response.trailer.get("grpc-status"), grpcStatusOk);
+      assert.strictEqual(response.trailer.get("x-custom"), "foo");
+      assert.strictEqual(response.trailer.has("content-type"), false);
+    });
+  }
+});
