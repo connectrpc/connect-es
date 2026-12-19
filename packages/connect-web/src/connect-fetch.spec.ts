@@ -14,6 +14,7 @@
 
 import { describe, it } from "node:test";
 import * as assert from "node:assert";
+import { runInNewContext } from "node:vm";
 import { create, toBinary } from "@bufbuild/protobuf";
 import type { DescMethodUnary } from "@bufbuild/protobuf";
 import { Code } from "@connectrpc/connect";
@@ -149,6 +150,65 @@ describe("createConnectTransport() over HTTP", () => {
       assert.strictEqual(error.code, Code.PermissionDenied);
       assert.strictEqual(error.rawMessage, "no");
       assert.strictEqual(error.metadata.get("a"), "b");
+    });
+
+    it("should use the code of the HTTP status for an error response with a JSON content type and a body that is not JSON", async (t) => {
+      // For example from a proxy.
+      const fetch = fakeFetch(
+        t,
+        () =>
+          new Response("Service Unavailable", {
+            status: 503,
+            headers: { "content-type": "application/json", a: "b" },
+          }),
+      );
+      const transport = createConnectTransport({ baseUrl, fetch });
+
+      const error = await rejection(callUnary(transport, unary));
+
+      assert.strictEqual(error.code, Code.Unavailable);
+      assert.strictEqual(error.rawMessage, "HTTP 503");
+      assert.strictEqual(error.metadata.get("a"), "b");
+    });
+
+    it("should recognize a SyntaxError from another realm", async (t) => {
+      const fetch = fakeFetch(t, () => {
+        const response = new Response(null, {
+          status: 503,
+          headers: { "content-type": "application/json" },
+        });
+        // A custom fetch may parse JSON in another realm, where the error is
+        // not an instance of our SyntaxError.
+        response.json = async () => runInNewContext("JSON.parse('')");
+        return response;
+      });
+      const transport = createConnectTransport({ baseUrl, fetch });
+
+      await assert.rejects(
+        callUnary(transport, unary),
+        /\[unavailable] HTTP 503/,
+      );
+    });
+
+    it("should not replace a failure to read the body of an error response", async (t) => {
+      const fetch = fakeFetch(
+        t,
+        () =>
+          new Response(
+            new ReadableStream({
+              start(controller) {
+                controller.error(new TypeError("connection lost"));
+              },
+            }),
+            { status: 503, headers: { "content-type": "application/json" } },
+          ),
+      );
+      const transport = createConnectTransport({ baseUrl, fetch });
+
+      await assert.rejects(
+        callUnary(transport, unary),
+        /\[unknown] connection lost/,
+      );
     });
   });
 
