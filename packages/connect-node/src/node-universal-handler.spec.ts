@@ -30,6 +30,7 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { getNodeErrorProps } from "./node-error.js";
 import {
   assertByteStreamRequest,
+  createAsyncIterable,
   readAllBytes,
 } from "@connectrpc/connect/protocol";
 import type { UniversalServerRequest } from "@connectrpc/connect/protocol";
@@ -530,6 +531,30 @@ describe("universalResponseToNodeResponse()", () => {
       const request = http.get(server.getUrl());
       await once(request, "response");
       request.socket?.resetAndDestroy();
+
+      assert.ok(responded !== undefined);
+      await assert.rejects(responded, { code: Code.Canceled });
+    });
+  });
+
+  describe("with HTTP/2 client cancelling during a write", () => {
+    let responded: Promise<void> | undefined;
+    const server = useNodeServer(() =>
+      http2.createServer((_request, response) => {
+        // Larger than the client's window, so write() waits for "drain".
+        const body = createAsyncIterable([new Uint8Array(1024 * 1024)]);
+        responded = universalResponseToNodeResponse(
+          { status: 200, header: new Headers(), body },
+          response,
+        );
+      }),
+    );
+    it("should reject with Code.Canceled", async () => {
+      const session = http2.connect(server.getUrl());
+      const stream = session.request();
+      await once(stream, "response");
+      stream.close(http2.constants.NGHTTP2_CANCEL);
+      session.close();
 
       assert.ok(responded !== undefined);
       await assert.rejects(responded, { code: Code.Canceled });
