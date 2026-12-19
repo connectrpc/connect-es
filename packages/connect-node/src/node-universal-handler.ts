@@ -350,10 +350,27 @@ export async function universalResponseToNodeResponse(
         webHeaderToNodeHeaders(universalResponse.trailer),
       );
     }
-    await new Promise<void>((resolve) => {
+
+    // Http2ServerResponse emits "finish" on any stream close, even a reset.
+    const transport =
+      "stream" in nodeResponse ? nodeResponse.stream : nodeResponse;
+    await new Promise<void>((resolve, reject) => {
+      const onClose = () =>
+        reject(
+          new ConnectError(
+            "connection closed before the response was sent",
+            Code.Canceled,
+          ),
+        );
+      if (transport.destroyed) {
+        onClose();
+        return;
+      }
+
+      transport.once("finish", resolve);
+      transport.once("close", onClose);
       // The npm package "compression" crashes when a callback is passed to end()
       // https://github.com/expressjs/compression/blob/ad5113b98cafe1382a0ece30bb4673707ac59ce7/index.js#L115
-      nodeResponse.once("end", resolve);
       nodeResponse.end();
     });
   } catch (e) {

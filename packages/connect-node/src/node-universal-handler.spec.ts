@@ -427,9 +427,87 @@ describe("universalRequestFromNodeRequest()", () => {
 });
 
 describe("universalResponseToNodeResponse()", () => {
+  describe("with a client that disconnects mid-response", () => {
+    let responded: Promise<void> | undefined;
+
+    // Holds the body open until the client disconnects, then ends it.
+    function respondUntilClose(
+      _request: NodeServerRequest,
+      response: NodeServerResponse,
+    ) {
+      const closed = once(response, "close");
+      async function* body() {
+        yield new Uint8Array(1);
+        await closed;
+      }
+      responded = universalResponseToNodeResponse(
+        { status: 200, header: new Headers(), body: body() },
+        response,
+      );
+    }
+
+    describe("HTTP/1.1", () => {
+      const server = useNodeServer(() => http.createServer(respondUntilClose));
+      it("should reject with Code.Canceled", async () => {
+        const request = http.get(server.getUrl());
+        request.on("error", () => {});
+        await once(request, "response");
+        request.destroy();
+
+        assert.ok(responded !== undefined);
+        await assert.rejects(responded, { code: Code.Canceled });
+      });
+    });
+
+    describe("HTTP/2", () => {
+      const server = useNodeServer(() => http2.createServer(respondUntilClose));
+      it("should reject with Code.Canceled", async () => {
+        const session = http2.connect(server.getUrl());
+        const stream = session.request({ ":path": "/" });
+        stream.end();
+        await once(stream, "response");
+        stream.close(http2.constants.NGHTTP2_CANCEL);
+        session.close();
+
+        assert.ok(responded !== undefined);
+        await assert.rejects(responded, { code: Code.Canceled });
+      });
+    });
+  });
+
+  describe("with an HTTP/2 client that cancels before the response is flushed", () => {
+    let responded: Promise<void> | undefined;
+    const server = useNodeServer(() =>
+      http2.createServer((_request, response) => {
+        async function* body() {
+          yield new Uint8Array(1);
+        }
+        responded = universalResponseToNodeResponse(
+          { status: 200, header: new Headers(), body: body() },
+          response,
+        );
+      }),
+    );
+    it("should reject with Code.Canceled", async () => {
+      // A zero window holds the body in the server until the client cancels.
+      const session = http2.connect(server.getUrl(), {
+        settings: { initialWindowSize: 0 },
+      });
+      const stream = session.request({ ":path": "/" });
+      stream.end();
+      await once(stream, "response");
+      stream.close(http2.constants.NGHTTP2_CANCEL);
+      session.close();
+
+      assert.ok(responded !== undefined);
+      await assert.rejects(responded, { code: Code.Canceled });
+    });
+  });
+
   describe("with a partially read request body", () => {
     const trailerKey = "x-trailer";
     const trailerValue = "value";
+    let responded: Promise<void> | undefined;
 
     // Reads one chunk of the request body, then responds.
     function respondAfterFirstChunk(
@@ -444,7 +522,7 @@ describe("universalResponseToNodeResponse()", () => {
       );
       assertByteStreamRequest(serverRequest);
       const iterator = serverRequest.body[Symbol.asyncIterator]();
-      void iterator
+      responded = iterator
         .next()
         .then(() => iterator.return?.())
         .then(() =>
@@ -477,6 +555,7 @@ describe("universalResponseToNodeResponse()", () => {
           http.IncomingMessage,
         ];
         await readAllBytes(firstResponse, Number.MAX_SAFE_INTEGER);
+        await responded;
 
         // Send the second request over the same connection.
         const second = http.request(server.getUrl(), { method: "POST", agent });
@@ -504,6 +583,7 @@ describe("universalResponseToNodeResponse()", () => {
         await once(stream, "response");
         await readAllBytes(stream, Number.MAX_SAFE_INTEGER);
         await closed;
+        await responded;
         session.close();
         const [trailerHeaders] = (await trailers) as [
           http2.IncomingHttpHeaders,
