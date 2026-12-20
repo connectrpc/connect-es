@@ -455,6 +455,24 @@ describe("universal node http client", () => {
     });
   });
 
+  describe("against a server that loses the connection before the response", () => {
+    describe("over http/2", () => {
+      const server = useNodeServer(() =>
+        http2.createServer((_req, res) => res.stream.session?.destroy()),
+      );
+      it("should reject the response promise with Code.Unavailable", async () => {
+        await assert.rejects(
+          server.getClient()({
+            url: server.getUrl(),
+            method: "POST",
+            header: new Headers(),
+          }),
+          { code: Code.Unavailable },
+        );
+      });
+    });
+  });
+
   describe("with a signal that is already aborted", () => {
     describe("over http/2", () => {
       let serverReceivedRequest = false;
