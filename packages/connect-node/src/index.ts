@@ -23,6 +23,7 @@ export { connectNodeAdapter } from "./connect-node-adapter.js";
 export type { ConnectNodeAdapterOptions } from "./connect-node-adapter.js";
 
 export {
+  rejectInvalidNodeRequest,
   universalRequestFromNodeRequest,
   universalResponseToNodeResponse,
 } from "./node-universal-handler.js";

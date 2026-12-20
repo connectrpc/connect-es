@@ -15,6 +15,8 @@
 import { describe, it } from "node:test";
 import * as assert from "node:assert";
 import * as http2 from "node:http2";
+import * as http from "node:http";
+import { once } from "node:events";
 import {
   createClient,
   createContextKey,
@@ -64,5 +66,24 @@ describe("connectNodeAdapter()", () => {
       { headers: { "x-user": "alice" } },
     );
     assert.strictEqual(sentence, "Hey alice! You said: I feel happy.");
+  });
+
+  describe("with an invalid Host header", () => {
+    const h1Server = useNodeServer(() =>
+      http.createServer(connectNodeAdapter({ routes })),
+    );
+
+    it("should respond with HTTP 400", async () => {
+      const request = http.request(
+        `${h1Server.getUrl()}/${ElizaService.typeName}/${ElizaService.method.say.name}`,
+        { method: "POST", agent: false, headers: { host: "a b" } },
+      );
+      request.end();
+      const [response] = (await once(request, "response")) as [
+        http.IncomingMessage,
+      ];
+      response.resume();
+      assert.strictEqual(response.statusCode, 400);
+    });
   });
 });

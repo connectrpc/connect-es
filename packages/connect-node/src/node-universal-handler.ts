@@ -68,6 +68,10 @@ export type NodeServerResponse = (
  * This function helps to implement adapters to server frameworks running
  * on Node.js. Please be careful using this function in your own code, as we
  * may have to make changes to it in the future.
+ *
+ * The `url` of the result can always be parsed with `URL`, and its path and
+ * query are exactly what the client sent. To reject a request with an invalid
+ * Host header, call rejectInvalidNodeRequest() first.
  */
 export function universalRequestFromNodeRequest(
   nodeRequest: NodeServerRequest,
@@ -105,17 +109,6 @@ export function universalRequestFromNodeRequest(
   const encrypted =
     "encrypted" in nodeRequest.socket && nodeRequest.socket.encrypted;
   const protocol = encrypted ? "https" : "http";
-  const authority =
-    "authority" in nodeRequest
-      ? nodeRequest.authority
-      : nodeRequest.headers.host;
-  const pathname = nodeRequest.url ?? "";
-  if (authority === undefined) {
-    throw new ConnectError(
-      "unable to determine request authority from Node.js server request",
-      Code.Internal,
-    );
-  }
   const body =
     parsedJsonBody !== undefined
       ? parsedJsonBody
@@ -165,12 +158,79 @@ export function universalRequestFromNodeRequest(
   return {
     httpVersion: nodeRequest.httpVersion,
     method: nodeRequest.method ?? "",
-    url: new URL(pathname, `${protocol}://${authority}`).toString(),
+    url: requestUrl(nodeRequest, protocol),
     header: nodeHeaderToWebHeader(nodeRequest.headers),
     body,
     signal: abortController.signal,
     contextValues: contextValues,
   };
+}
+
+/**
+ * Returns the response for a Node.js server request that must be rejected,
+ * or undefined. Call it before universalRequestFromNodeRequest(), which
+ * accepts every request.
+ *
+ * Rejects an invalid Host header with HTTP 400, see
+ * https://www.rfc-editor.org/rfc/rfc9112#section-3.2
+ */
+export function rejectInvalidNodeRequest(
+  nodeRequest: NodeServerRequest,
+): UniversalServerResponse | undefined {
+  const authority = requestAuthority(nodeRequest);
+  if (authority !== undefined && !isAuthority(authority)) {
+    return { status: 400 };
+  }
+  return undefined;
+}
+
+/**
+ * Returns whether a value from the client is safe as the authority of a URL:
+ * a host with an optional port that `URL` can parse. See
+ * https://www.rfc-editor.org/rfc/rfc9110#section-7.2
+ */
+function isAuthority(value: string): boolean {
+  return (
+    /^(\[[\da-f:.]+\]|[\w.~!$&'()*+,;=%-]+)(:\d*)?$/i.test(value) &&
+    URL.canParse(`http://${value}/`)
+  );
+}
+
+/**
+ * Returns the Host header, or :authority with HTTP/2, as sent.
+ */
+function requestAuthority(nodeRequest: NodeServerRequest): string | undefined {
+  return "authority" in nodeRequest
+    ? nodeRequest.authority
+    : nodeRequest.headers.host;
+}
+
+/**
+ * Returns the URL of a request, with the path and query as the client sent
+ * them. Never throws, and the result is always a valid URL. See
+ * https://www.rfc-editor.org/rfc/rfc9112#section-3.3
+ */
+function requestUrl(nodeRequest: NodeServerRequest, scheme: string): string {
+  let target = nodeRequest.url ?? "";
+  if (!target.startsWith("/")) {
+    if (URL.canParse(target)) {
+      // A request target in absolute-form already is a URL, and its authority
+      // takes precedence over the Host header.
+      // See https://www.rfc-editor.org/rfc/rfc9112#section-3.2.2
+      return target;
+    }
+    target = `/${target}`;
+  }
+  const authority = requestAuthority(nodeRequest);
+  if (authority !== undefined && isAuthority(authority)) {
+    return `${scheme}://${authority}${target}`;
+  }
+  // A Host header is not required with HTTP/1.0. As RFC 9112, section 3.3
+  // allows, we fall back to the address the request was received on, or to
+  // localhost if it was not received on an IP socket.
+  const { localAddress, localFamily, localPort } = nodeRequest.socket;
+  const address = `${localFamily === "IPv6" ? `[${localAddress}]` : localAddress}:${localPort}`;
+  return `${scheme}://${isAuthority(address) ? address : "localhost"}${target}`;
 }
 
 /**
@@ -314,8 +374,9 @@ function write(stream: stream.Writable, data: Uint8Array): Promise<void> {
     }
 
     stream.once("error", error);
-
+    stream.once("close", close);
     stream.once("drain", drain);
+
     // flushed == false: the stream wishes for the calling code to wait for
     // the 'drain' event to be emitted before continuing to write additional
     // data.
@@ -340,12 +401,24 @@ function write(stream: stream.Writable, data: Uint8Array): Promise<void> {
 
     function error(err: Error) {
       stream.off("error", error);
+      stream.off("close", close);
       stream.off("drain", drain);
       reject(err);
     }
 
+    // A response can close without "error" or "drain", e.g. on HTTP/2 CANCEL.
+    function close() {
+      error(
+        new ConnectError(
+          "connection closed before the response was sent",
+          Code.Canceled,
+        ),
+      );
+    }
+
     function drain() {
       stream.off("error", error);
+      stream.off("close", close);
       stream.off("drain", drain);
       resolve();
     }
