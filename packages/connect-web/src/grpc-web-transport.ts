@@ -43,6 +43,7 @@ import {
   runUnaryCall,
 } from "@connectrpc/connect/protocol";
 import {
+  headerContentType,
   headerGrpcStatus,
   requestHeader,
   trailerFlag,
@@ -301,6 +302,10 @@ export function createGrpcWebTransport(
             throw "extra message";
           }
           yield parse(data);
+        }
+        if (foundStatus) {
+          header.forEach((value, key) => trailerTarget.append(key, value));
+          trailerTarget.delete(headerContentType);
         }
         if (!foundStatus && !trailerReceived) {
           throw "missing trailer";
