@@ -322,15 +322,18 @@ function h2Request(
         // we rely on the protocol to figure it out.
         const err = connectErrorFromH2ResetCode(stream.rstCode);
 
-        if (err !== undefined) {
+        // A destroyed session means the connection was lost, and Node made up the
+        // reset code.
+        if (session?.destroyed === true) {
+          sentinel.error(
+            new ConnectError("http/2 connection closed", Code.Unavailable),
+          );
+        } else if (err !== undefined) {
           // A server may reset the stream at the deadline before our own
           // timer fires, so we report DeadlineExceeded instead of Canceled.
           const isDeadlineReset =
             // gRPC servers send RST_STREAM CANCEL when the deadline expires.
             stream.rstCode === H2Code.CANCEL &&
-            // A dropped connection can also report CANCEL, but destroys the
-            // session first.
-            session?.destroyed === false &&
             deadline !== undefined &&
             Date.now() >= deadline.getTime();
           if (isDeadlineReset) {
