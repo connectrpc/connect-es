@@ -9,3 +9,9 @@ Connect Proto Content-Type Parameter Responses/**/unknown-parameter
 # See https://github.com/connectrpc/conformance/pull/1191
 Connect JSON Content-Type Parameter Responses/**/unknown-parameter-then-unsupported-charset
 Connect JSON Content-Type Parameter Responses/**/unsupported-charset
+# The WebSocket client reports invalid_argument, not internal, for an undecodable response body.
+# See https://github.com/connectrpc/conformance/pull/1228
+WebSocket Client Proto Framing/**/framing/undecodable-binary-body
+WebSocket Client Unexpected Responses/**/framing/empty-json-body
+WebSocket Client Unexpected Responses/**/framing/undecodable-json-body
+WebSocket Client Unexpected Responses/**/framing/undecodable-json-body-half-duplex
