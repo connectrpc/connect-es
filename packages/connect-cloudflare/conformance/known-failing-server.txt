@@ -10,3 +10,9 @@ Connect JSON Content-Type Parameter Requests/**/unknown-parameter
 Connect JSON Content-Type Parameter Requests/**/unknown-parameter-then-charset-utf-8
 Connect Proto Content-Type Parameter Requests/**/charset-ignored
 Connect Proto Content-Type Parameter Requests/**/unknown-parameter
+# The server reports internal, not invalid_argument, for a malformed request message.
+# See https://github.com/connectrpc/conformance/pull/1229
+Connect Unexpected Requests/**/malformed-request-message
+# The server reports internal, not invalid_argument, for a request that fails to decompress.
+# See https://github.com/connectrpc/conformance/pull/1229
+Connect Malformed Compressed Requests/**/malformed-compressed-request-message
