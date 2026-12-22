@@ -12,3 +12,10 @@ Connect Proto Content-Type Parameter Responses/**/unknown-parameter
 # See https://github.com/connectrpc/conformance/pull/1191
 Connect JSON Content-Type Parameter Responses/**/unknown-parameter-then-unsupported-charset
 Connect JSON Content-Type Parameter Responses/**/unsupported-charset
+# The client reports unknown, not internal, for a response that fails to decompress.
+# See https://github.com/connectrpc/conformance/pull/1227
+Connect Malformed Compressed Responses/**/malformed-compressed-end-stream
+Connect Malformed Compressed Responses/**/server-stream/malformed-compressed-response-message
+gRPC Malformed Compressed Responses/**/malformed-compressed-response-message
+gRPC-Web Malformed Compressed Responses/**/malformed-compressed-response-message
+gRPC-Web Malformed Compressed Responses/**/malformed-compressed-trailers
