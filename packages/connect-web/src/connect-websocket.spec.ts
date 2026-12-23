@@ -466,7 +466,7 @@ describe("createConnectTransport() over WebSocket", () => {
       {
         name: "a B message with an invalid payload",
         messages: ["M[]", "B{"],
-        code: Code.InvalidArgument,
+        code: Code.Internal,
         message: /protocol error: /,
       },
     ];

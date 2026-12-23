@@ -224,11 +224,7 @@ export function deserializeMessage<Desc extends DescMessage>(
           : fromJsonString(desc, payload, getJsonOptions(options.jsonOptions));
         return { type: "body", value };
       } catch (e) {
-        throw protocolError(
-          "B message has an invalid payload",
-          e,
-          Code.InvalidArgument,
-        );
+        throw protocolError("B message has an invalid payload", e);
       }
     }
     case markerMetadata:
