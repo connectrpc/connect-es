@@ -181,6 +181,38 @@ describe("universal node http client", () => {
     });
   });
 
+  for (const [rstCode, code] of [
+    [http2.constants.NGHTTP2_REFUSED_STREAM, Code.Unavailable],
+    [http2.constants.NGHTTP2_INTERNAL_ERROR, Code.Internal],
+  ] as const) {
+    describe(`against a server that resets the http/2 stream with code ${rstCode}`, () => {
+      const server = useNodeServer(() =>
+        http2.createServer().on("stream", (stream) => {
+          // Node also emits an error on the side that sends the reset.
+          stream.on("error", () => {});
+          stream.close(rstCode);
+        }),
+      );
+      it(`should reject with Code.${Code[code]} and preserve the stream error`, async () => {
+        const client = server.getClient();
+        await assert.rejects(
+          client({
+            url: server.getUrl(),
+            method: "POST",
+            header: new Headers(),
+          }),
+          (e: unknown) => {
+            assert.ok(e instanceof ConnectError);
+            assert.strictEqual(e.code, code);
+            assert.ok(e.cause instanceof Error && "code" in e.cause);
+            assert.strictEqual(e.cause.code, "ERR_HTTP2_STREAM_ERROR");
+            return true;
+          },
+        );
+      });
+    });
+  }
+
   describe("against a server that closes with NO_ERROR before the response", () => {
     describe("over http/2", () => {
       const server = useNodeServer(() =>
