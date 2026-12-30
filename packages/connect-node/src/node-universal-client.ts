@@ -305,6 +305,14 @@ function h2Request(
         ) {
           return;
         }
+        // The sentinel settles before the close handler can map the reset.
+        if (
+          stream.rstCode === H2Code.REFUSED_STREAM &&
+          getNodeErrorProps(e).code == "ERR_HTTP2_STREAM_ERROR"
+        ) {
+          sentinel.error(ConnectError.from(e, Code.Unavailable));
+          return;
+        }
         sentinel.error(e);
       });
 
