@@ -45,7 +45,7 @@ export interface Serialization<T> {
   serialize: (data: T) => Uint8Array<ArrayBuffer>;
 
   /**
-   * Parse T. Raises a ConnectError with Code.InvalidArgument if an error occurs.
+   * Parse T. Raises a ConnectError if an error occurs.
    */
   parse: (data: Uint8Array) => T;
 }
@@ -84,19 +84,23 @@ export function createMethodSerializationLookup<
   },
 ): MethodSerializationLookup<I, O> {
   const inputBinary = limitSerialization(
-    createBinarySerialization(method.input, binaryOptions),
+    createBinarySerialization(
+      method.input,
+      binaryOptions,
+      Code.InvalidArgument,
+    ),
     limitOptions,
   );
   const inputJson = limitSerialization(
-    createJsonSerialization(method.input, jsonOptions),
+    createJsonSerialization(method.input, jsonOptions, Code.InvalidArgument),
     limitOptions,
   );
   const outputBinary = limitSerialization(
-    createBinarySerialization(method.output, binaryOptions),
+    createBinarySerialization(method.output, binaryOptions, Code.Internal),
     limitOptions,
   );
   const outputJson = limitSerialization(
-    createJsonSerialization(method.output, jsonOptions),
+    createJsonSerialization(method.output, jsonOptions, Code.Internal),
     limitOptions,
   );
   return {
@@ -145,11 +149,15 @@ export function createClientMethodSerializers<
   binaryOptions?: BinarySerializationOptions,
 ) {
   const input = useBinaryFormat
-    ? createBinarySerialization(method.input, binaryOptions)
-    : createJsonSerialization(method.input, jsonOptions);
+    ? createBinarySerialization(
+        method.input,
+        binaryOptions,
+        Code.InvalidArgument,
+      )
+    : createJsonSerialization(method.input, jsonOptions, Code.InvalidArgument);
   const output = useBinaryFormat
-    ? createBinarySerialization(method.output, binaryOptions)
-    : createJsonSerialization(method.output, jsonOptions);
+    ? createBinarySerialization(method.output, binaryOptions, Code.Internal)
+    : createJsonSerialization(method.output, jsonOptions, Code.Internal);
   return { parse: output.parse, serialize: input.serialize };
 }
 
@@ -192,6 +200,7 @@ type BinarySerializationOptions = Partial<
 export function createBinarySerialization<Desc extends DescMessage>(
   desc: Desc,
   options: BinarySerializationOptions | undefined,
+  parseErrorCode: Code,
 ): Serialization<MessageShape<Desc>> {
   return {
     parse(data: Uint8Array): MessageShape<Desc> {
@@ -199,7 +208,7 @@ export function createBinarySerialization<Desc extends DescMessage>(
         return fromBinary(desc, data, options);
       } catch (e) {
         const m = e instanceof Error ? e.message : String(e);
-        throw new ConnectError(`parse binary: ${m}`, Code.Internal);
+        throw new ConnectError(`parse binary: ${m}`, parseErrorCode);
       }
     },
     serialize(data: MessageShape<Desc>): Uint8Array<ArrayBuffer> {
@@ -230,6 +239,7 @@ type JsonSerializationOptions = Partial<JsonReadOptions & JsonWriteOptions> & {
 export function createJsonSerialization<Desc extends DescMessage>(
   desc: Desc,
   options: JsonSerializationOptions | undefined,
+  parseErrorCode: Code,
 ): Serialization<MessageShape<Desc>> {
   const textEncoder = options?.textEncoder ?? new TextEncoder();
   const textDecoder = options?.textDecoder ?? new TextDecoder();
@@ -240,7 +250,7 @@ export function createJsonSerialization<Desc extends DescMessage>(
         const json = textDecoder.decode(data);
         return fromJsonString(desc, json, o);
       } catch (e) {
-        throw ConnectError.from(e, Code.InvalidArgument);
+        throw ConnectError.from(e, parseErrorCode);
       }
     },
     serialize(data: MessageShape<Desc>): Uint8Array<ArrayBuffer> {
