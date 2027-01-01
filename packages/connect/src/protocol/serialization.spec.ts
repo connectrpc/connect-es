@@ -21,6 +21,7 @@ import {
   getJsonOptions,
   limitSerialization,
 } from "./serialization.js";
+import { Code } from "../code.js";
 import { ConnectError } from "../connect-error.js";
 import { StringValueSchema, UInt32ValueSchema } from "@bufbuild/protobuf/wkt";
 import { clone, create, equals, toBinary } from "@bufbuild/protobuf";
@@ -31,7 +32,11 @@ describe("createBinarySerialization()", () => {
     StringValueSchema,
     create(StringValueSchema, { value: "abc" }),
   );
-  const ser = createBinarySerialization(StringValueSchema, undefined);
+  const ser = createBinarySerialization(
+    StringValueSchema,
+    undefined,
+    Code.Internal,
+  );
 
   it("should serialize", () => {
     const bytes = ser.serialize(goldenMessage);
@@ -61,7 +66,11 @@ describe("createBinarySerialization()", () => {
 
   describe("serializing invalid data", () => {
     it("should raise connect error", () => {
-      const ser = createBinarySerialization(UInt32ValueSchema, undefined);
+      const ser = createBinarySerialization(
+        UInt32ValueSchema,
+        undefined,
+        Code.Internal,
+      );
       const f = create(UInt32ValueSchema, { value: -1 });
       assert.throws(
         () => ser.serialize(f),
@@ -81,7 +90,11 @@ describe("createBinarySerialization()", () => {
 describe("createJsonSerialization()", () => {
   const goldenMessage = create(StringValueSchema, { value: "abc" });
   const goldenBytes = new TextEncoder().encode(`"abc"`);
-  const ser = createJsonSerialization(StringValueSchema, undefined);
+  const ser = createJsonSerialization(
+    StringValueSchema,
+    undefined,
+    Code.InvalidArgument,
+  );
 
   it("should serialize", () => {
     const bytes = ser.serialize(goldenMessage);

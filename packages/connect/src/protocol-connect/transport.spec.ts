@@ -397,7 +397,7 @@ describe("Connect transport", () => {
           assert.ok(e instanceof ConnectError);
           assert.strictEqual(
             e.message,
-            '[invalid_argument] cannot decode message google.protobuf.Api from JSON: key "responseStreaming" is unknown',
+            '[internal] cannot decode message google.protobuf.Api from JSON: key "responseStreaming" is unknown',
           );
           return true;
         },
