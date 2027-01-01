@@ -17,7 +17,7 @@
     "@connectrpc/connect-node": "2.4.2"
   },
   "devDependencies": {
-    "@bufbuild/buf": "^1.75.0",
+    "@bufbuild/buf": "^1.76.0",
     "@bufbuild/protoc-gen-es": "^2.16.0",
     "wrangler": "^4.169.0",
     "@cloudflare/workers-types": "^5.20260828.1",
