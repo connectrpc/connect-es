@@ -37,7 +37,7 @@
   },
   "devDependencies": {
     "@connectrpc/connect-conformance": "^2.4.2",
-    "tsx": "^4.20.6",
+    "tsx": "^4.23.16",
     "webdriverio": "^10.2.0"
   },
   "peerDependencies": {

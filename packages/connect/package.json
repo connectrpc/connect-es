@@ -69,6 +69,6 @@
     "@bufbuild/buf": "^1.75.0",
     "@bufbuild/protoc-gen-es": "^2.16.0",
     "@types/node": "^24.10.1",
-    "tsx": "^4.20.6"
+    "tsx": "^4.23.16"
   }
 }
