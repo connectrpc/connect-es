@@ -25,7 +25,7 @@
   },
   "dependencies": {
     "fast-glob": "3.3.3",
-    "jscodeshift": "17.4.0",
+    "jscodeshift": "17.4.1",
     "semver": "^7.8.6",
     "yaml": "^2.9.1"
   },
