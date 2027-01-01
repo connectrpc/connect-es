@@ -34,7 +34,7 @@
     "node": ">=22"
   },
   "devDependencies": {
-    "@bufbuild/buf": "^1.75.0",
+    "@bufbuild/buf": "^1.76.0",
     "@bufbuild/protoc-gen-es": "^2.16.0",
     "@connectrpc/connect-conformance": "^2.4.2",
     "@connectrpc/connect": "2.4.2",
